@@ -1,0 +1,1219 @@
+Python
+Java
+JavaScript
+TypeScript
+C
+C++
+C#
+Go
+Rust
+Swift
+Kotlin
+Dart
+PHP
+Ruby
+Scala
+R
+MATLAB
+Bash Scripting
+PowerShell
+HTML
+CSS
+SASS
+React
+Vue.js
+Angular
+Next.js
+Nuxt.js
+Node.js
+Express.js
+jQuery
+Bootstrap
+Tailwind CSS
+Redux
+Webpack
+Flask
+Django
+FastAPI
+Spring Boot
+Laravel
+Rails
+Celery
+REST API
+GraphQL
+gRPC
+Microservices
+SQL
+MySQL
+PostgreSQL
+SQLite
+MongoDB
+Redis
+Cassandra
+Oracle
+DynamoDB
+Firebase
+SQLAlchemy
+Prisma
+Docker
+Kubernetes
+Jenkins
+Terraform
+Ansible
+CI/CD
+Linux
+Nginx
+Apache
+AWS
+Azure
+Google Cloud
+CloudFormation
+Helm
+Git
+GitHub
+GitLab
+Bitbucket
+Machine Learning
+Deep Learning
+TensorFlow
+PyTorch
+Keras
+Scikit-learn
+NLP
+Computer Vision
+OpenCV
+BERT
+Transformers
+Hugging Face
+Pandas
+NumPy
+Matplotlib
+Seaborn
+Jupyter Notebook
+Data Visualization
+Statistics
+Tableau
+Power BI
+Excel
+ETL
+Feature Engineering
+MLflow
+Cryptography
+Penetration Testing
+OWASP
+Kali Linux
+Wireshark
+Nmap
+Firewall
+SIEM
+Android
+iOS
+React Native
+Flutter
+Figma
+UI/UX
+Responsive Design
+SEO
+Agile
+Scrum
+Jira
+Unit Testing
+pytest
+TDD
+JWT
+OAuth
+Authentication
+OOP
+Design Patterns
+Networking
+Monitoring
+Prometheus
+Grafana
+A/B Testing
+Data Preprocessing
+Model Deployment
+WordPress
+2D Drafting
+3D Max
+3D Modeling
+3D Printing
+ANSYS
+API Gateway
+API Testing
+ATS
+AWS IoT
+Academic Advising
+Access Control
+Accessibility
+Accounting
+Accounts Payable
+Accounts Receivable
+Accreditation
+Active Listening
+Actuarial Concepts
+Actuators
+Ad Placement
+Adobe Illustrator
+Adobe XD
+Advanced Cardiac Life Support
+Adverse Event Reporting
+Aerodynamics
+After Effects
+Agricultural Economics
+Agricultural Engineering
+Agronomy
+Air Quality
+Aircraft Design
+Aircraft Maintenance
+Aircraft Systems
+Airflow
+Airport Operations
+Alert Triage
+Algorithms
+Alternative Investments
+Altium
+Amadeus
+Analog Circuits
+Analytics
+Anesthesia
+Anesthesia Management
+Animation
+Apache Spark
+Arbitration
+Architectural Design
+Architectural Rendering
+Arduino
+ArgoCD
+Article Writing
+Aspen Plus
+Assembly Design
+Assessment
+Asset Allocation
+Audience Analysis
+Audit
+Audit Preparation
+Auditing
+AutoCAD
+Automation
+Automation Testing
+Automotive Engineering
+Automotive Safety
+Aviation Management
+Aviation Regulations
+Avionics
+Azure IoT
+B2B Sales
+BGP
+BLE
+BOM Management
+BRD
+Backup Recovery
+Balance Sheet
+Balance Training
+Banking Operations
+Banking Regulations
+Basic Life Support
+BigQuery
+Biochemistry
+Bioinformatics
+Biomaterials
+Biomechanics
+Bioreactor
+Biostatistics
+Biotechnology
+Blender
+Blog Writing
+Bloomberg
+Blueprints
+Booking Systems
+Bookkeeping
+Boolean Search
+Braking Systems
+Branch Management
+Brand Awareness
+Brand Management
+Brand Voice
+Branding
+Bridges
+Broadcast Journalism
+Budget Management
+Budgeting
+Buffer
+Bug Tracking
+Building Codes
+Building Design
+Business Analysis
+Business Development
+Business Planning
+CAD
+CAM
+CATIA
+CCNA
+CFD
+CNC
+CNC Programming
+CNN
+CRISPR
+CRM
+CT Scan
+CUDA
+Calendar Management
+Campaign Management
+Campaign Planning
+Candidate Screening
+Canva
+Capital Raising
+Carbon Footprint
+Care Coordination
+Care Planning
+Case Analysis
+Case Management
+Case Report Forms
+Cash Flow
+Cash Management
+Catering Coordination
+Cell Culture
+Change Management
+Character Animation
+Chassis Design
+Chemical Engineering
+Chemical Kinetics
+Chromatography
+Chronic Disease Management
+Cinema 4D
+Circuit Analysis
+Circuit Design
+Cisco
+Civil Law
+Claims Management
+Classroom Management
+Classroom Technology
+Client Acquisition
+Client Communication
+Client Consultation
+Client Management
+Client Relationship Management
+Client Representation
+Clinical Data Analysis
+Clinical Decision Making
+Clinical Documentation
+Clinical Engineering
+Clinical Pharmacy
+Clinical Skills
+Clinical Trials
+Closing Deals
+Cloud Architecture
+Cloud IoT
+Cloud Migration
+Cloud Native
+Cloud Security
+CloudTrail
+CloudWatch
+Code Review
+Collaboration
+Collection Development
+Color Theory
+Communication
+Community Management
+Community Pharmacy
+Compassion
+Compensation & Benefits
+Competitive Analysis
+Complaint Handling
+Complaint Resolution
+Compliance
+Complication Management
+Composite Materials
+Compositing
+Compounding
+Compressors
+Concrete Design
+Conflict Resolution
+Construction Documentation
+Construction Management
+Container Security
+Content Creation
+Content Marketing
+Content Strategy
+Content Writing
+Continuous Improvement
+Contract Law
+Contract Management
+Contract Negotiation
+Control Systems
+Conversion Optimization
+Copywriting
+Corporate Law
+Cosmetic Dentistry
+Cost Analysis
+Cost Management
+Cost Optimization
+Cost Reduction
+Court Proceedings
+Creative Writing
+Creativity
+Credit Assessment
+Creo
+Crew Management
+Criminal Law
+Crisis Management
+Critical Thinking
+Crop Science
+Crowns
+Curriculum Development
+Customer Discovery
+Customer Experience
+Customer Relationship Management
+Customer Satisfaction
+Customer Segmentation
+Customer Service
+Customs Compliance
+DAX
+DCF Analysis
+DFA
+DFM
+DGCA
+DHCP
+DNA Sequencing
+DNS
+Dashboard Design
+Data Analysis
+Data Analytics
+Data Architecture
+Data Augmentation
+Data Entry
+Data Governance
+Data Management
+Data Modeling
+Data Pipelines
+Data Quality
+Data Strategy
+Data Structures
+Data Warehousing
+Database Design
+Deadline Management
+Deal Structuring
+Debt Financing
+Debugging
+Decision Making
+Defect Management
+Demand Planning
+Dental Implants
+Dental Records
+Dental Surgery
+Dental X-Ray
+Deposit Management
+Derivatives
+Design Concepts
+Design Development
+Design Documentation
+Design Systems
+Design Thinking
+Destination Knowledge
+DevOps
+DevSecOps
+Diagnosis
+Differentiated Instruction
+Digital Advertising
+Digital Design
+Digital Electronics
+Digital Journalism
+Digital Marketing
+Disaster Recovery
+Distillation
+Distribution
+Diversity Hiring
+Document Management
+Documentation
+Draping
+Drug Dispensing
+Drug Interactions
+Drug Safety
+Due Diligence
+Dynamics
+EIA
+ELISA
+ERP
+ESP32
+ETABS
+ETAP
+Editing
+Educational Administration
+Educational Technology
+Electric Vehicles
+Electrical Design
+Electrical Safety
+Electrical Testing
+Electronic Health Records
+Electronics
+Electrophoresis
+Electrotherapy
+Email Management
+Email Marketing
+Email Support
+Embedded Systems
+Emergency Care
+Emergency Medicine
+Emergency Response
+Emergency Surgery
+Empathy
+Employee Engagement
+Employee Relations
+Employer Branding
+Encryption
+Endpoint Detection
+Endpoint Security
+Energy Balance
+Engagement
+Engine Design
+Engineering Drawings
+Enrollment Management
+Entertainment Booking
+Environmental Auditing
+Environmental Compliance
+Environmental Engineering
+Environmental Impact Assessment
+Environmental Monitoring
+Environmental Regulations
+Environmental Science
+Equity Research
+Ergonomics
+Escalation Management
+Estimation
+Ethical Hacking
+Ethics
+Ethics Committee
+Event Management
+Event Planning
+Evidence-Based Medicine
+Evidence-Based Practice
+Exercise Prescription
+Experimental Design
+FAA
+FDA Regulations
+FPGA
+FRD
+Fabric Selection
+Face Recognition
+Facebook
+Facebook Ads
+Fact Checking
+Faculty Coordination
+Family Medicine
+Farm Machinery
+Fashion Design
+Fashion Marketing
+Fashion Sketching
+Feature Extraction
+Feature Prioritization
+Feature Writing
+Feedback Collection
+Fermentation
+Financial Accounting
+Financial Analysis
+Financial Management
+Financial Modeling
+Financial Planning
+Financial Reporting
+Financial Statements
+Finite Element Analysis
+Firmware Development
+Fixed Income
+Fleet Management
+Flight Bookings
+Flight Mechanics
+Flight Operations
+Flowcharts
+Fluid Dynamics
+Fluid Mechanics
+Food & Beverage
+Food & Beverage Management
+Food Chemistry
+Food Engineering
+Food Microbiology
+Food Packaging
+Food Preservation
+Food Processing
+Food Regulations
+Food Safety
+Food Science
+Forecasting
+Forensics
+Fortinet
+Freight Management
+Front Office Operations
+Functional Testing
+Furniture Design
+Fusion 360
+GCP
+GD&T
+GIS
+GMP
+GPT
+GST
+Gait Analysis
+Galileo
+Garment Construction
+Gene Expression
+General Ledger
+Generators
+Genetics
+Geotechnical Engineering
+Geriatrics
+Go-to-Market Strategy
+Google Ads
+Google Analytics
+Google Sheets
+Governance
+Government Operations
+Grading
+Grammar
+Grant Writing
+Green Building
+Greenhouse Management
+Ground Handling
+GuardDuty
+Guest Relations
+HACCP
+HAZOP
+HIPAA Compliance
+HR Analytics
+HR Policies
+HRIS
+HYSYS
+Hadoop
+Harvesting Technology
+Hashtag Strategy
+Hazardous Waste
+Headhunting
+Health & Safety
+Health Assessment
+Health Policy
+Health Promotion
+Health Screening
+Healthcare Finance
+Healthcare Management
+Healthcare Operations
+Healthcare Regulations
+Heat Transfer
+Hedge Funds
+High Availability
+Hootsuite
+Hospital Administration
+Hospital Pharmacy
+Hospitality Management
+Hotel Management
+Hotel Operations
+Hotel Reservations
+Housekeeping
+Housekeeping Management
+HubSpot
+Hybrid Vehicles
+Hydrology
+Hygiene Standards
+Hyperparameter Tuning
+Hypothesis Testing
+IAM
+ICH Guidelines
+IDS/IPS
+IFRS
+IPO
+ISO 13485
+ISO 27001
+IV Therapy
+Identity Management
+Illustration
+Illustrator
+Image Processing
+Image Segmentation
+Imaging Systems
+InDesign
+Incident Management
+Incident Response
+Income Statement
+Income Tax
+Ind AS
+Indexing
+Industrial Engineering
+Infection Control
+Influencer Marketing
+Information Architecture
+Informed Consent
+Instagram
+Insurance Products
+Insurance Regulations
+Interaction Design
+Interior Design
+Internal Audit
+Internal Medicine
+Interviewing
+Inventor
+Inventory Control
+Inventory Management
+Investigative Journalism
+Investment Analysis
+Investment Strategy
+IoT
+Irrigation Systems
+Istio
+Itinerary Planning
+JMeter
+JUnit
+Job Posting
+KPI Analysis
+KPI Management
+KYC
+Kafka
+Kaizen
+Kanban
+Key Account Management
+Keyframe Animation
+Keyword Research
+KiCad
+Kinematics
+Kubeflow
+Kubernetes Security
+LAN
+LBO Modeling
+LLM
+Lab Analysis
+Lab Techniques
+Labor Laws
+Laboratory Techniques
+Lambda
+Landing Pages
+Laparoscopy
+Layout Design
+Lead Generation
+Leadership
+Lean Management
+Lean Manufacturing
+Legal Advice
+Legal Compliance
+Legal Documentation
+Legal Drafting
+Legal Research
+Legal Writing
+Lesson Planning
+Lighting
+Lighting Design
+LinkedIn
+LinkedIn Recruiter
+Literature Review
+Litigation
+Live Chat
+LoRaWAN
+Load Balancing
+Load Calculation
+Loan Processing
+Log Analysis
+Logistics
+Logistics Management
+Logo Design
+Looker
+Loss Prevention
+Lumion
+MITRE ATT&CK
+MPLS
+MQTT
+MRI
+MS Project
+Machine Translation
+Mailchimp
+Maintenance
+Malware Analysis
+Manual Testing
+Manual Therapy
+Manufacturing
+Manufacturing Processes
+Market Analysis
+Market Research
+Marketing
+Marketing Automation
+Marketing Strategy
+Mass Transfer
+Master Data Management
+Material Balance
+Material Science
+Material Selection
+Materials Science
+Maya
+Mechanical Design
+Media Buying
+Media Ethics
+Media Planning
+Media Strategy
+Mediation
+Medical Devices
+Medical Documentation
+Medical Ethics
+Medical Knowledge
+Medical Records
+Medical Research
+Medication Administration
+Medication Therapy Management
+Meeting Coordination
+Merchandising
+Mergers & Acquisitions
+Microbiology
+Microcontrollers
+Microsoft Office
+Minimally Invasive Surgery
+Minitab
+Mobile Testing
+Mobilization
+Model Evaluation
+Model Monitoring
+Molecular Biology
+Mood Boards
+Motion Graphics
+Motors
+Multimedia
+Multimeter
+Multitasking
+Muscle Strengthening
+Mutual Funds
+NIST
+NLTK
+Named Entity Recognition
+Negotiation
+Network Monitoring
+Network Security
+Neurological Rehabilitation
+News Analysis
+News Writing
+NoSQL
+Nursing Assessment
+Nursing Ethics
+Nutrition
+OSPF
+Object Detection
+Offer Management
+Office Administration
+On-site Coordination
+Onboarding
+Operating Room Management
+Operations Management
+Optical Character Recognition
+Oral Surgery
+Organization
+Organizational Development
+Orthopedic Rehabilitation
+Oscilloscope
+P&ID
+PCB Design
+PCR
+PID Control
+PKI
+PLC
+PMP
+PMS
+POS Systems
+PPC
+Pain Management
+Palo Alto
+Parent Communication
+Passenger Services
+Path Planning
+Patience
+Patient Assessment
+Patient Care
+Patient Communication
+Patient Counseling
+Patient Education
+Patient Monitoring
+Patient Recruitment
+Pattern Making
+Payroll
+Pediatric Dentistry
+Pediatrics
+Peer Review
+Performance Attribution
+Performance Management
+Performance Testing
+Performance Tracking
+Performance Tuning
+Periodontal Treatment
+Pest Management
+Pharmaceutical Calculations
+Pharmaceutical Chemistry
+Pharmacology
+Pharmacotherapy
+Pharmacovigilance
+Pharmacy Informatics
+Pharmacy Management
+Phishing Analysis
+Phone Support
+Photoshop
+Physical Therapy
+Pipeline Design
+Pipeline Management
+Piping
+Pitch Books
+Plant Layout
+Plastic Design
+Policy Analysis
+Policy Implementation
+Policy Issuance
+Pollution Control
+Polymer Science
+Portfolio Development
+Portfolio Management
+Post-event Analysis
+Postman
+Postoperative Care
+Postural Assessment
+Power Distribution
+Power Electronics
+Power Query
+Power Systems
+PowerPoint
+Precision Agriculture
+Premium Calculation
+Preoperative Assessment
+Prescription Management
+Presentation Skills
+Preventive Care
+Preventive Dentistry
+Preventive Medicine
+Primary Care
+Primavera
+Print Design
+Problem Solving
+Process Engineering
+Process Flow
+Process Improvement
+Process Mapping
+Process Optimization
+Process Safety
+Process Simulation
+Procurement
+Product Development
+Product Knowledge
+Product Lifecycle
+Product Management
+Product Marketing
+Product Strategy
+Production Planning
+Professional Development
+Program Development
+Program Implementation
+Programmatic Advertising
+Project Management
+Proofreading
+Proposal Writing
+Propulsion
+Prospecting
+Protection Systems
+Protein Purification
+Protocol Development
+Prototyping
+Public Administration
+Public Policy
+Public Relations
+Publication
+Pumps
+Push Notifications
+Quality Assurance
+Quality Control
+Quality Improvement
+Quality Management
+Quantitative Analysis
+Quantity Surveying
+Query Optimization
+QuickBooks
+RAG
+ROI Analysis
+ROI Tracking
+ROS
+Range of Motion
+Raspberry Pi
+Ratio Analysis
+Reactor Design
+Receiving
+Reconciliation
+Record Keeping
+Recruitment
+Recruitment Metrics
+Redshift
+Regression Testing
+Regulatory Affairs
+Regulatory Compliance
+Rehabilitation
+Rehabilitation Engineering
+Reinsurance
+Relationship Management
+Remediation
+Rendering
+Renewable Energy
+Replication
+Report Preparation
+Report Writing
+Reporting
+Requirements Gathering
+Research
+Research Ethics
+Research Methodology
+Reservation Systems
+Resource Allocation
+Restorative Dentistry
+Retail Analytics
+Retail Operations
+Revenue Growth
+Revenue Management
+Revit
+Rhino
+Rigging
+Risk Assessment
+Risk Management
+Roadmapping
+Robotics
+Root Canal Treatment
+Root Cause Analysis
+Route Planning
+Routing
+Runway Presentation
+SAP
+SAP FICO
+SCADA
+SEM
+SEO Writing
+SLAM
+SLI
+SLO
+SOC 2
+SOP Compliance
+SOP Development
+SPICE
+SSRS
+STAAD Pro
+Sabre
+Safety Management
+Sales
+Sales Forecasting
+Sales Management
+Sales Reporting
+Sales Strategy
+Sales Training
+Salesforce
+Scheduling
+Schematic Design
+Scientific Writing
+Scope Management
+Security
+Security Architecture
+Security Auditing
+Security Automation
+Security Frameworks
+Security Management
+Security Monitoring
+Security Operations
+Security Policies
+Selenium
+Sensor Fusion
+Sensors
+Sensory Evaluation
+Sentiment Analysis
+Serverless
+Service Mesh
+Sewing
+Sheet Metal Design
+Shelf Life Testing
+Shipping
+Signal Processing
+Simulation
+Site Management
+Site Monitoring
+Site Planning
+Six Sigma
+Sketch
+SketchUp
+Snowflake
+Social Media
+Social Media Advertising
+Social Media Content
+Social Media Management
+Social Media Marketing
+Soil Science
+Soldering
+SolidWorks
+Source Management
+Sourcing
+Space Planning
+Special Education
+Splunk
+Sponsorship
+Sports Injury Rehabilitation
+Staff Management
+Stakeholder Engagement
+Stakeholder Management
+Statistical Analysis
+Statistical Process Control
+Statutory Audit
+Statutory Interpretation
+Steel Design
+Sterile Technique
+Sterilization
+Store Layout
+Store Operations
+Stored Procedures
+Storyboarding
+Storytelling
+Strategic Partnerships
+Strategic Planning
+Structural Analysis
+Structural Coordination
+Student Affairs
+Student Assessment
+Student Engagement
+Study Coordination
+Subject Expertise
+Subnetting
+Succession Planning
+Supplier Relationship Management
+Supply Chain
+Supply Chain Management
+Surgical Instruments
+Surgical Planning
+Surgical Research
+Surgical Skills
+Surveying
+Suspension Systems
+Sustainability
+Sustainable Agriculture
+Sustainable Design
+Switching
+System Design
+Systems Engineering
+TCP/IP
+Talent Acquisition
+Talent Pipeline
+Tally
+Taxation
+Team Collaboration
+Team Leadership
+Team Management
+Technical Drawing
+Technical Writing
+Technology Integration
+Territory Management
+Test Cases
+Test Documentation
+Test Planning
+TestNG
+Testing
+Text Classification
+Textile Design
+Texturing
+Therapeutic Exercise
+Thermodynamics
+Threat Detection
+Threat Modeling
+Ticketing Systems
+Time Management
+Timeline Management
+Timing
+Tissue Engineering
+Tokenization
+Tooth Extraction
+Tour Packages
+Training & Development
+Transmission Systems
+Transportation
+Transportation Engineering
+Travel Arrangements
+Travel Insurance
+Travel Planning
+Travel Regulations
+Treatment Planning
+Trend Analysis
+Trend Forecasting
+Twitter
+Typography
+UAT
+UI Design
+UML
+Ultrasound
+Underwriting
+Unity
+Unreal Engine
+Urban Design
+Usability Testing
+Use Cases
+User Flows
+User Research
+User Stories
+User-Centered Design
+VHDL
+VLAN
+VPN
+Valuation
+Vehicle Dynamics
+Vendor Coordination
+Vendor Management
+Venue Management
+Verilog
+Visa Processing
+Visio
+Visual Communication
+Visual Design
+Visual Effects
+Visual Merchandising
+Vital Signs
+Vulnerability Assessment
+Vulnerability Management
+WAN
+Warehouse Management
+Waste Management
+Water Resources
+Water Treatment
+Waterfall
+Web Content
+Western Blot
+Wind Tunnel Testing
+Windows Security
+Wireframing
+Wireless Communication
+Wiring
+Word
+Word Embeddings
+Workforce Planning
+Wound Care
+YOLO
+YouTube
+ZBrush
+Zendesk
+Zero Trust
+Zigbee
+spaCy
+API Design
+App Store Deployment
+Big Data
+Burp Suite
+Business Insights
+CSS Grid
+Caching
+Cloud Monitoring
+Data Mining
+Data Wrangling
+Digital Forensics
+EC2
+Flexbox
+GitHub Actions
+GitLab CI
+Jetpack Compose
+Kustomize
+Message Queues
+Metasploit
+Performance Optimization
+S3
+SQL Server
+Storybook
+Storytelling with Data
+SwiftUI
+Threat Intelligence
+Time Series Analysis
+VPC
+Vitest
+Web Accessibility
+Web Design

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Analysis History — Smart Resume Analyzer{% endblock %}
+
+{% block content %}
+<section class="history-section py-5">
+  <div class="container">
+
+    <!-- Page Header -->
+    <div class="page-header d-flex align-items-center justify-content-between mb-5 flex-wrap gap-3">
+      <div>
+        <span class="section-badge">Records</span>
+        <h1 class="page-title mt-1 mb-0">Analysis History</h1>
+        <p class="page-subtitle mb-0">All your previous resume analyses</p>
+      </div>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary-gradient">
+        <i class="bi bi-plus-circle me-2"></i>New Analysis
+      </a>
+    </div>
+
+    {% if analyses %}
+    <!-- ── Summary Bar ──────────────────────────────────────────────────── -->
+    <div class="glass-card p-3 mb-4 d-flex align-items-center gap-4 flex-wrap">
+      <span class="text-muted">
+        <i class="bi bi-collection me-1"></i>
+        <strong class="text-light">{{ analyses | length }}</strong> total records
+      </span>
+      <span class="text-muted small">
+        Sorted by most recent first
+      </span>
+    </div>
+
+    <!-- ── History Table ─────────────────────────────────────────────────── -->
+    <div class="glass-card p-4">
+      <div class="table-responsive">
+        <table class="table sra-table" id="history-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Candidate</th>
+              <th>Job Role</th>
+              <th>Skills</th>
+              <th class="text-center">ATS</th>
+              <th class="text-center">Score</th>
+              <th>Date</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in analyses %}
+            <tr class="history-row" id="row-{{ rec.id }}">
+              <td class="text-muted small">{{ rec.id }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="candidate-avatar">
+                    {{ (rec.candidate_name or '?')[0].upper() }}
+                  </div>
+                  <div>
+                    <div class="fw-semibold text-light">{{ rec.candidate_name or '—' }}</div>
+                    <div class="text-muted small">{{ rec.email or '' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="role-badge">{{ rec.job_role or '—' }}</span>
+              </td>
+              <td>
+                {% if rec.skills %}
+                  {% for skill in rec.skills[:3] %}
+                    <span class="micro-tag">{{ skill }}</span>
+                  {% endfor %}
+                  {% if rec.skills | length > 3 %}
+                    <span class="micro-tag text-muted">+{{ rec.skills | length - 3 }} more</span>
+                  {% endif %}
+                {% else %}
+                  <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                <span class="score-badge {% if rec.ats_score >= 70 %}score-good{% elif rec.ats_score >= 50 %}score-moderate{% else %}score-poor{% endif %}">
+                  {{ rec.ats_score }}<span class="score-unit">/100</span>
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="score-badge {% if rec.resume_score >= 70 %}score-good{% elif rec.resume_score >= 50 %}score-moderate{% else %}score-poor{% endif %}">
+                  {{ rec.resume_score }}<span class="score-unit">/100</span>
+                </span>
+              </td>
+              <td>
+                <span class="text-muted small">{{ rec.uploaded_at }}</span>
+              </td>
+              <td class="text-center">
+                <div class="d-flex gap-2 justify-content-center">
+                  <a href="{{ url_for('results', id=rec.id) }}"
+                     class="btn btn-sm btn-outline-glass"
+                     title="View Report">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <button type="button"
+                          class="btn btn-sm btn-outline-danger delete-btn"
+                          data-id="{{ rec.id }}"
+                          data-name="{{ rec.candidate_name or 'this record' }}"
+                          data-url="{{ url_for('delete', analysis_id=rec.id) }}"
+                          title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content sra-modal">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title">
+              <i class="bi bi-trash text-danger me-2"></i>Confirm Delete
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-muted mb-0">
+              Are you sure you want to delete the analysis for
+              <strong id="delete-candidate-name" class="text-light" style="white-space: nowrap;"></strong>?
+              This action cannot be undone.
+            </p>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-outline-glass" data-bs-dismiss="modal">Cancel</button>
+            <form id="delete-form" method="POST" action="">
+              <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash me-1"></i>Delete
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="glass-card p-5 text-center">
+      <i class="bi bi-inbox text-muted" style="font-size:3.5rem"></i>
+      <h3 class="mt-3 text-light">No Analyses Yet</h3>
+      <p class="text-muted">Upload your first resume to start building your analysis history.</p>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary-gradient mt-2 px-4">
+        <i class="bi bi-cloud-upload me-2"></i>Analyze Your First Resume
+      </a>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Wire up delete buttons to the modal
+  var deleteModalEl = document.getElementById('deleteModal');
+  if (!deleteModalEl) return;
+  var modal = new bootstrap.Modal(deleteModalEl);
+  var deleteForm = document.getElementById('delete-form');
+
+  document.querySelectorAll('.delete-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var name = btn.getAttribute('data-name');
+      var url  = btn.getAttribute('data-url');
+      document.getElementById('delete-candidate-name').textContent = name;
+      deleteForm.action = url || '';
+      modal.show();
+    });
+  });
+
+  // Prevent accidental double-submit of the delete form
+  deleteForm.addEventListener('submit', function() {
+    var submitBtn = deleteForm.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
+    }
+  });
+});
+</script>
+{% endblock %}

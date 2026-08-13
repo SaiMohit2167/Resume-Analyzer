@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Upload Resume — Smart Resume Analyzer{% endblock %}
+
+{% block content %}
+<section class="upload-section py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+
+        <!-- Page Header -->
+        <div class="page-header text-center mb-5">
+          <span class="section-badge">Step 1 of 1</span>
+          <h1 class="page-title mt-2">Analyze Your Resume</h1>
+          <p class="page-subtitle">Upload your resume and select a job role to get your detailed analysis</p>
+        </div>
+
+        <!-- Upload Form Card -->
+        <div class="glass-card p-4 p-md-5">
+          <form id="upload-form" action="{{ url_for('upload') }}" method="POST"
+                enctype="multipart/form-data" novalidate>
+
+            <!-- ── Job Role Selector ── -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-light mb-2" for="job_role">
+                <i class="bi bi-briefcase me-1 text-primary"></i>
+                Target Job Role
+                <span class="text-danger">*</span>
+              </label>
+              <select name="job_role" id="job_role" class="form-select sra-select" required>
+                <option value="" disabled selected>— Select a job role —</option>
+                {% for role in job_roles %}
+                  <option value="{{ role }}">{{ role }}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text text-muted mt-1">
+                <i class="bi bi-info-circle me-1"></i>
+                The ATS score will be calculated based on this role's required skills
+              </div>
+            </div>
+
+            <!-- ── File Drop Zone ── -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-light mb-2">
+                <i class="bi bi-file-earmark-arrow-up me-1 text-primary"></i>
+                Resume File
+                <span class="text-danger">*</span>
+              </label>
+              <div class="drop-zone" id="drop-zone" onclick="document.getElementById('resume-input').click()">
+                <div class="drop-zone-inner">
+                  <div class="drop-icon">
+                    <i class="bi bi-cloud-upload-fill"></i>
+                  </div>
+                  <p class="drop-title">Drag & drop your resume here</p>
+                  <p class="drop-subtitle">or <span class="text-primary fw-semibold">click to browse</span></p>
+                  <p class="drop-formats">Supported: <strong>PDF</strong>, <strong>DOCX</strong> &nbsp;·&nbsp; Max size: <strong>5 MB</strong></p>
+                </div>
+                <div class="drop-selected d-none" id="file-selected-info">
+                  <i class="bi bi-file-earmark-check-fill text-success me-2" style="font-size:1.5rem"></i>
+                  <span id="selected-filename" class="fw-semibold"></span>
+                  <span id="selected-filesize" class="text-muted ms-2 small"></span>
+                  <button type="button" class="btn btn-sm btn-link text-danger ms-3" id="clear-file">
+                    <i class="bi bi-x-circle-fill"></i> Remove
+                  </button>
+                </div>
+                <input type="file" id="resume-input" name="resume"
+                       accept=".pdf,.docx" class="d-none" required>
+              </div>
+            </div>
+
+            <!-- ── What We Analyze ── -->
+            <div class="analyzed-fields mb-4">
+              <p class="text-muted small mb-2">
+                <i class="bi bi-check2-circle text-success me-1"></i>
+                <strong>We will extract and analyze:</strong>
+              </p>
+              <div class="row g-2">
+                {% set fields = [
+                  ('person', 'Name'),('envelope', 'Email'),('telephone', 'Phone'),
+                  ('github', 'GitHub URL'),('linkedin', 'LinkedIn URL'),
+                  ('tools', 'Technical Skills'),('mortarboard', 'Education'),
+                  ('briefcase', 'Experience'),('code-slash', 'Projects'),
+                  ('award', 'Certifications'),('translate', 'Languages'),
+                  ('bar-chart', 'ATS Score')
+                ] %}
+                {% for icon, field in fields %}
+                  <div class="col-6 col-md-4 col-lg-3">
+                    <div class="analyzed-badge">
+                      <i class="bi bi-{{ icon }} text-primary me-1"></i>{{ field }}
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- ── Submit Button ── -->
+            <div class="d-grid">
+              <button type="submit" class="btn btn-primary-gradient btn-lg py-3" id="analyze-btn">
+                <span class="btn-text">
+                  <i class="bi bi-lightning-fill me-2"></i>Analyze My Resume
+                </span>
+                <span class="btn-loading d-none">
+                  <span class="spinner-border spinner-border-sm me-2"></span>
+                  Analyzing your resume…
+                </span>
+              </button>
+            </div>
+
+            <!-- Privacy note -->
+            <p class="text-muted text-center small mt-3 mb-0">
+              <i class="bi bi-shield-lock me-1"></i>
+              Your resume is processed securely and stored only in the local database.
+            </p>
+          </form>
+        </div><!-- /glass-card -->
+
+        <!-- Supported Formats Info -->
+        <div class="row g-3 mt-4">
+          <div class="col-sm-6">
+            <div class="info-pill">
+              <i class="bi bi-filetype-pdf text-danger me-2" style="font-size:1.3rem"></i>
+              <div>
+                <div class="fw-semibold text-light">PDF Format</div>
+                <div class="text-muted small">Best for ATS readability</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="info-pill">
+              <i class="bi bi-filetype-docx text-primary me-2" style="font-size:1.3rem"></i>
+              <div>
+                <div class="fw-semibold text-light">DOCX Format</div>
+                <div class="text-muted small">Microsoft Word documents</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Contact — Smart Resume Analyzer{% endblock %}
+
+{% block content %}
+<section class="contact-section py-6">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+
+        <div class="page-header text-center mb-5">
+          <span class="section-badge">Get in Touch</span>
+          <h1 class="page-title mt-2">Contact Us</h1>
+          <p class="page-subtitle">
+            Have a question, suggestion, or feedback about the Smart Resume Analyzer?
+            We'd love to hear from you.
+          </p>
+        </div>
+
+        <div class="glass-card p-4 p-md-5">
+          <form action="{{ url_for('contact') }}" method="POST" novalidate id="contact-form">
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-light" for="c-name">
+                <i class="bi bi-person me-1 text-primary"></i>Your Name <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control sra-input" id="c-name"
+                     name="name" placeholder="e.g. John Doe" required>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-light" for="c-email">
+                <i class="bi bi-envelope me-1 text-primary"></i>Email Address <span class="text-danger">*</span>
+              </label>
+              <input type="email" class="form-control sra-input" id="c-email"
+                     name="email" placeholder="e.g. john@example.com" required>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-light" for="c-subject">
+                <i class="bi bi-chat-left-text me-1 text-primary"></i>Subject
+              </label>
+              <select class="form-select sra-select" id="c-subject" name="subject">
+                <option value="">— Select a subject —</option>
+                <option>General Inquiry</option>
+                <option>Bug Report</option>
+                <option>Feature Request</option>
+                <option>Feedback</option>
+                <option>Other</option>
+              </select>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-light" for="c-message">
+                <i class="bi bi-pencil-square me-1 text-primary"></i>Message <span class="text-danger">*</span>
+              </label>
+              <textarea class="form-control sra-input" id="c-message"
+                        name="message" rows="5"
+                        placeholder="Write your message here…" required></textarea>
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-primary-gradient btn-lg py-3">
+                <i class="bi bi-send-fill me-2"></i>Send Message
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Info Cards -->
+        <div class="row g-3 mt-4">
+          <div class="col-sm-6">
+            <div class="info-pill">
+              <i class="bi bi-envelope-open-fill text-primary" style="font-size:1.4rem"></i>
+              <div>
+                <div class="fw-semibold text-light">Email</div>
+                <div class="text-muted small">resumeai@project.dev</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="info-pill">
+              <i class="bi bi-github text-primary" style="font-size:1.4rem"></i>
+              <div>
+                <div class="fw-semibold text-light">Source Code</div>
+                <div class="text-muted small">Available on GitHub</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

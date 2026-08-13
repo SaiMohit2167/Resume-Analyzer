@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% block title %}Analysis Results — {{ name or 'Resume' }} — Smart Resume Analyzer{% endblock %}
+
+{% block content %}
+<section class="results-section py-5">
+  <div class="container">
+
+    <!-- Page Header -->
+    <div class="page-header text-center mb-5">
+      <span class="section-badge"><i class="bi bi-check-circle me-1"></i>Analysis Complete</span>
+      <h1 class="page-title mt-2">Resume Analysis Report</h1>
+      {% if name %}
+        <p class="page-subtitle">Results for <strong class="text-primary">{{ name }}</strong> — {{ job_role }}</p>
+      {% else %}
+        <p class="page-subtitle">Targeting: <strong class="text-primary">{{ job_role }}</strong></p>
+      {% endif %}
+    </div>
+
+    <!-- ── Score Cards Row ──────────────────────────────────────────────── -->
+    <div class="row g-4 mb-5">
+      <!-- ATS Score -->
+      <div class="col-md-4">
+        <div class="score-card text-center glass-card p-4">
+          <p class="score-card-label">
+            <i class="bi bi-robot me-1"></i>ATS Compatibility Score
+          </p>
+          <div class="score-gauge-wrap mx-auto" id="ats-gauge-wrap">
+            <canvas id="atsGauge" width="180" height="180"></canvas>
+            <div class="gauge-center-text">
+              <span class="gauge-number" id="ats-number">{{ ats_score }}</span>
+              <span class="gauge-unit">/100</span>
+            </div>
+          </div>
+          {% if ats_score >= 85 %}
+            <span class="badge bg-success mt-2">Excellent</span>
+          {% elif ats_score >= 70 %}
+            <span class="badge bg-primary mt-2">Good</span>
+          {% elif ats_score >= 50 %}
+            <span class="badge bg-warning text-dark mt-2">Moderate</span>
+          {% else %}
+            <span class="badge bg-danger mt-2">Needs Work</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Resume Score -->
+      <div class="col-md-4">
+        <div class="score-card text-center glass-card p-4">
+          <p class="score-card-label">
+            <i class="bi bi-file-earmark-check me-1"></i>Resume Score
+          </p>
+          <div class="score-gauge-wrap mx-auto">
+            <canvas id="resumeGauge" width="180" height="180"></canvas>
+            <div class="gauge-center-text">
+              <span class="gauge-number" id="resume-number">{{ resume_score }}</span>
+              <span class="gauge-unit">/100</span>
+            </div>
+          </div>
+          {% if resume_score >= 80 %}
+            <span class="badge bg-success mt-2">Excellent</span>
+          {% elif resume_score >= 60 %}
+            <span class="badge bg-primary mt-2">Good</span>
+          {% elif resume_score >= 40 %}
+            <span class="badge bg-warning text-dark mt-2">Moderate</span>
+          {% else %}
+            <span class="badge bg-danger mt-2">Needs Work</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Candidate Info -->
+      <div class="col-md-4">
+        <div class="glass-card p-4 h-100">
+          <p class="score-card-label mb-3">
+            <i class="bi bi-person-circle me-1"></i>Candidate Info
+          </p>
+          <ul class="info-list">
+            <li>
+              <i class="bi bi-person-fill text-primary"></i>
+              <span>{{ name or '<em class="text-muted">Not detected</em>' | safe }}</span>
+            </li>
+            <li>
+              <i class="bi bi-envelope-fill text-primary"></i>
+              <span>{{ email or '<em class="text-muted">Not detected</em>' | safe }}</span>
+            </li>
+            <li>
+              <i class="bi bi-telephone-fill text-primary"></i>
+              <span>{{ phone or '<em class="text-muted">Not detected</em>' | safe }}</span>
+            </li>
+            {% if github_url %}
+            <li>
+              <i class="bi bi-github text-primary"></i>
+              <a href="{{ github_url if 'http' in github_url else 'https://' + github_url }}"
+                 target="_blank" class="text-info text-truncate">{{ github_url }}</a>
+            </li>
+            {% endif %}
+            {% if linkedin_url %}
+            <li>
+              <i class="bi bi-linkedin text-primary"></i>
+              <a href="{{ linkedin_url if 'http' in linkedin_url else 'https://' + linkedin_url }}"
+                 target="_blank" class="text-info text-truncate">{{ linkedin_url }}</a>
+            </li>
+            {% endif %}
+            <li>
+              <i class="bi bi-briefcase-fill text-primary"></i>
+              <span>{{ job_role }}</span>
+            </li>
+            {% if uploaded_at %}
+            <li>
+              <i class="bi bi-calendar-check text-primary"></i>
+              <span class="small text-muted">{{ uploaded_at }}</span>
+            </li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ATS Score Breakdown ──────────────────────────────────────────── -->
+    {% if ats_breakdown %}
+    <div class="glass-card p-4 mb-4">
+      <h2 class="section-card-title mb-4">
+        <i class="bi bi-bar-chart-steps me-2 text-primary"></i>ATS Score Breakdown
+      </h2>
+      <div class="row g-3">
+        {% set bd = ats_breakdown %}
+        {% for label, key, icon, color in [
+          ('Skill Match', 'skill_match', 'tools', 'primary'),
+          ('Keyword Density', 'keyword_density', 'search', 'success'),
+          ('Completeness', 'completeness', 'list-check', 'warning'),
+          ('Formatting', 'formatting', 'file-text', 'info')
+        ] %}
+        <div class="col-sm-6 col-lg-3">
+          <div class="breakdown-stat">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-muted small">
+                <i class="bi bi-{{ icon }} me-1"></i>{{ label }}
+              </span>
+              <span class="fw-bold text-{{ color }}">{{ bd.get(key, 0) }}</span>
+            </div>
+            <div class="progress" style="height:6px; border-radius:3px">
+              <div class="progress-bar bg-{{ color }}"
+                   style="width: {{ (bd.get(key, 0) / (50 if key == 'skill_match' else 20)) * 100 }}%">
+              </div>
+            </div>
+            <div class="text-muted small mt-1">
+              Max: {{ 50 if key == 'skill_match' else 20 }} pts
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Skills Analysis ─────────────────────────────────────────────── -->
+    <div class="row g-4 mb-4">
+      <!-- Matched Skills -->
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-check-circle-fill text-success me-2"></i>
+            Matched Skills
+            <span class="badge bg-success ms-2">{{ matched_skills | length }}</span>
+          </h2>
+          {% if matched_skills %}
+            <div class="skill-tags">
+              {% for skill in matched_skills %}
+                <span class="skill-tag matched">
+                  <i class="bi bi-check2 me-1"></i>{{ skill }}
+                </span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state-sm">
+              <i class="bi bi-question-circle text-muted"></i>
+              <p>No matched skills found for this role.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Missing Skills -->
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+            Missing Skills
+            <span class="badge bg-danger ms-2">{{ missing_skills | length }}</span>
+          </h2>
+          {% if missing_skills %}
+            <div class="skill-tags">
+              {% for skill in missing_skills %}
+                <span class="skill-tag missing">
+                  <i class="bi bi-plus me-1"></i>{{ skill }}
+                </span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state-sm text-success">
+              <i class="bi bi-trophy-fill"></i>
+              <p>You have all required skills!</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── All Detected Skills ─────────────────────────────────────────── -->
+    {% if skills %}
+    <div class="glass-card p-4 mb-4">
+      <h2 class="section-card-title mb-3">
+        <i class="bi bi-tools me-2 text-primary"></i>All Detected Skills
+        <span class="badge bg-primary ms-2">{{ skills | length }}</span>
+      </h2>
+      <div class="skill-tags">
+        {% for skill in skills %}
+          <span class="skill-tag neutral">{{ skill }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Strengths & Weaknesses ──────────────────────────────────────── -->
+    <div class="row g-4 mb-4">
+      {% if strengths %}
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-trophy-fill text-warning me-2"></i>Strengths
+          </h2>
+          <ul class="feedback-list strengths-list">
+            {% for item in strengths %}
+              <li><i class="bi bi-check-circle-fill text-success me-2"></i>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+      {% if weaknesses %}
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Areas to Improve
+          </h2>
+          <ul class="feedback-list weaknesses-list">
+            {% for item in weaknesses %}
+              <li><i class="bi bi-arrow-right-circle-fill text-warning me-2"></i>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ── Feedback & Suggestions ─────────────────────────────────────── -->
+    {% if feedback %}
+    <div class="glass-card p-4 mb-4">
+      <h2 class="section-card-title mb-4">
+        <i class="bi bi-lightbulb-fill text-warning me-2"></i>Detailed Feedback & Suggestions
+      </h2>
+      <div class="feedback-grid">
+        {% for item in feedback %}
+          <div class="feedback-item">
+            <i class="bi bi-chevron-right text-primary me-2"></i>{{ item }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Resume Sections ─────────────────────────────────────────────── -->
+    <div class="row g-4 mb-4">
+      <!-- Education -->
+      {% if education %}
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-mortarboard-fill text-primary me-2"></i>Education
+          </h2>
+          <ul class="section-list">
+            {% for edu in education %}
+              <li>{{ edu }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Experience -->
+      {% if experience %}
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-briefcase-fill text-primary me-2"></i>Work Experience
+          </h2>
+          <ul class="section-list">
+            {% for exp in experience %}
+              <li>{{ exp }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Projects -->
+      {% if projects %}
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-code-slash text-primary me-2"></i>Projects
+          </h2>
+          <ul class="section-list">
+            {% for proj in projects %}
+              <li>{{ proj }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Certifications -->
+      {% if certifications %}
+      <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+          <h2 class="section-card-title mb-3">
+            <i class="bi bi-award-fill text-primary me-2"></i>Certifications
+          </h2>
+          <ul class="section-list">
+            {% for cert in certifications %}
+              <li>{{ cert }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Languages -->
+    {% if languages %}
+    <div class="glass-card p-4 mb-4">
+      <h2 class="section-card-title mb-3">
+        <i class="bi bi-translate text-primary me-2"></i>Languages
+      </h2>
+      <div class="skill-tags">
+        {% for lang in languages %}
+          <span class="skill-tag neutral">{{ lang }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Action Buttons ─────────────────────────────────────────────── -->
+    <div class="d-flex flex-wrap gap-3 justify-content-center mt-4">
+      <a href="{{ url_for('upload') }}" class="btn btn-primary-gradient px-4 py-2">
+        <i class="bi bi-cloud-upload me-2"></i>Analyze Another Resume
+      </a>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-glass px-4 py-2">
+        <i class="bi bi-speedometer2 me-2"></i>View Dashboard
+      </a>
+      <a href="{{ url_for('history') }}" class="btn btn-outline-glass px-4 py-2">
+        <i class="bi bi-clock-history me-2"></i>History
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<!-- Hidden chart data for JS -->
+<div id="chart-data" data-json="{{ chart_data | e }}" style="display:none"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var raw = document.getElementById('chart-data');
+    if (!raw) return;
+    var data = JSON.parse(raw.getAttribute('data-json') || '{}');
+    if (window.SRACharts) {
+      SRACharts.initResults(data);
+    }
+  });
+</script>
+{% endblock %}

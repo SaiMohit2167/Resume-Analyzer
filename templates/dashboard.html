@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Smart Resume Analyzer{% endblock %}
+
+{% block content %}
+<section class="dashboard-section py-5">
+  <div class="container">
+
+    <!-- Page Header -->
+    <div class="page-header text-center mb-5">
+      <span class="section-badge">Analytics</span>
+      <h1 class="page-title mt-2">Analysis Dashboard</h1>
+      <p class="page-subtitle">Overview of your resume performance and history</p>
+    </div>
+
+    <!-- ── Global Stats Row ─────────────────────────────────────────────── -->
+    <div class="row g-4 mb-5">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card p-4 text-center">
+          <div class="stat-icon mb-2"><i class="bi bi-file-earmark-person-fill text-primary"></i></div>
+          <div class="stat-val">{{ stats.total }}</div>
+          <div class="stat-label">Total Analyses</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card p-4 text-center">
+          <div class="stat-icon mb-2"><i class="bi bi-robot text-success"></i></div>
+          <div class="stat-val">{{ stats.avg_ats }}</div>
+          <div class="stat-label">Avg ATS Score</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card p-4 text-center">
+          <div class="stat-icon mb-2"><i class="bi bi-file-earmark-check text-warning"></i></div>
+          <div class="stat-val">{{ stats.avg_resume }}</div>
+          <div class="stat-label">Avg Resume Score</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card glass-card p-4 text-center">
+          <div class="stat-icon mb-2"><i class="bi bi-trophy-fill text-info"></i></div>
+          <div class="stat-val">{{ stats.best_ats }}</div>
+          <div class="stat-label">Best ATS Score</div>
+        </div>
+      </div>
+    </div>
+
+    {% if has_analysis %}
+    <!-- ── Charts Row ──────────────────────────────────────────────────── -->
+    <div class="row g-4 mb-4">
+      <!-- ATS Gauge -->
+      <div class="col-md-6 col-lg-3">
+        <div class="glass-card p-4 text-center h-100">
+          <h2 class="chart-title">ATS Score</h2>
+          <div class="dash-gauge-wrap mx-auto position-relative">
+            <canvas id="dashAtsGauge" width="160" height="160"></canvas>
+            <div class="gauge-center-text">
+              <span class="gauge-number">{{ ats_score }}</span>
+            </div>
+          </div>
+          <p class="text-muted small mt-2">For: {{ job_role }}</p>
+        </div>
+      </div>
+
+      <!-- Resume Score Gauge -->
+      <div class="col-md-6 col-lg-3">
+        <div class="glass-card p-4 text-center h-100">
+          <h2 class="chart-title">Resume Score</h2>
+          <div class="dash-gauge-wrap mx-auto position-relative">
+            <canvas id="dashResumeGauge" width="160" height="160"></canvas>
+            <div class="gauge-center-text">
+              <span class="gauge-number">{{ resume_score }}</span>
+            </div>
+          </div>
+          <p class="text-muted small mt-2">Overall completeness</p>
+        </div>
+      </div>
+
+      <!-- Skill Match Donut -->
+      <div class="col-md-6 col-lg-3">
+        <div class="glass-card p-4 text-center h-100">
+          <h2 class="chart-title">Skill Match</h2>
+          <canvas id="skillMatchChart" width="160" height="160"></canvas>
+          <div class="chart-legend mt-2">
+            <span class="legend-dot bg-success"></span><span class="small text-muted">Matched ({{ matched_skills | length }})</span>&nbsp;
+            <span class="legend-dot bg-danger"></span><span class="small text-muted">Missing ({{ missing_skills | length }})</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ATS Breakdown Bar -->
+      <div class="col-md-6 col-lg-3">
+        <div class="glass-card p-4 h-100">
+          <h2 class="chart-title text-center">ATS Breakdown</h2>
+          <canvas id="breakdownChart" width="160" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Current Analysis Summary ───────────────────────────────────── -->
+    <div class="glass-card p-4 mb-4">
+      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <h2 class="section-card-title mb-0">
+          <i class="bi bi-person-circle me-2 text-primary"></i>Latest Analysis
+        </h2>
+        {% if analysis_id %}
+        <a href="{{ url_for('results', id=analysis_id) }}"
+           class="btn btn-outline-glass btn-sm">
+          <i class="bi bi-arrow-up-right me-1"></i>View Full Report
+        </a>
+        {% endif %}
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-3">
+          <div class="info-item">
+            <span class="info-label">Candidate</span>
+            <span class="info-val">{{ name or '—' }}</span>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="info-item">
+            <span class="info-label">Job Role</span>
+            <span class="info-val">{{ job_role or '—' }}</span>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="info-item">
+            <span class="info-label">Skills Found</span>
+            <span class="info-val">{{ skills | length }}</span>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="info-item">
+            <span class="info-label">Analyzed On</span>
+            <span class="info-val small">{{ uploaded_at or '—' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- No analysis state -->
+    <div class="glass-card p-5 text-center mb-4">
+      <i class="bi bi-bar-chart-line text-muted" style="font-size:3rem"></i>
+      <h3 class="mt-3 text-light">No Analysis Yet</h3>
+      <p class="text-muted">Upload a resume to see your dashboard come alive with data.</p>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary-gradient mt-2">
+        <i class="bi bi-cloud-upload me-2"></i>Analyze a Resume
+      </a>
+    </div>
+    {% endif %}
+
+    <!-- ── Recent Analyses Table ──────────────────────────────────────── -->
+    {% if recent_analyses %}
+    <div class="glass-card p-4">
+      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <h2 class="section-card-title mb-0">
+          <i class="bi bi-clock-history me-2 text-primary"></i>Recent Analyses
+        </h2>
+        <a href="{{ url_for('history') }}" class="btn btn-outline-glass btn-sm">
+          View All <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table sra-table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Job Role</th>
+              <th class="text-center">ATS Score</th>
+              <th class="text-center">Resume Score</th>
+              <th>Date</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in recent_analyses %}
+            <tr>
+              <td>
+                <span class="fw-semibold text-light">{{ rec.candidate_name or '—' }}</span>
+                {% if rec.email %}
+                  <br><span class="text-muted small">{{ rec.email }}</span>
+                {% endif %}
+              </td>
+              <td><span class="badge bg-dark border border-secondary">{{ rec.job_role or '—' }}</span></td>
+              <td class="text-center">
+                <span class="score-badge {% if rec.ats_score >= 70 %}score-good{% elif rec.ats_score >= 50 %}score-moderate{% else %}score-poor{% endif %}">
+                  {{ rec.ats_score }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="score-badge {% if rec.resume_score >= 70 %}score-good{% elif rec.resume_score >= 50 %}score-moderate{% else %}score-poor{% endif %}">
+                  {{ rec.resume_score }}
+                </span>
+              </td>
+              <td><span class="text-muted small">{{ rec.uploaded_at }}</span></td>
+              <td class="text-center">
+                <a href="{{ url_for('results', id=rec.id) }}"
+                   class="btn btn-sm btn-outline-glass">
+                  <i class="bi bi-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+
+<div id="chart-data" data-json="{{ chart_data | e }}" style="display:none"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var raw = document.getElementById('chart-data');
+  if (!raw) return;
+  var data = JSON.parse(raw.getAttribute('data-json') || '{}');
+  if (window.SRACharts) {
+    SRACharts.initDashboard(data);
+  }
+});
+</script>
+{% endblock %}

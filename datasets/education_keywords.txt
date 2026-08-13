@@ -1,0 +1,40 @@
+Bachelor of Technology
+Bachelor of Engineering
+Bachelor of Science
+Master of Technology
+Master of Engineering
+Master of Science
+Bachelor of Computer Applications
+Master of Computer Applications
+B.Tech
+M.Tech
+B.E.
+M.E.
+B.Sc
+M.Sc
+BCA
+MCA
+PhD
+Doctorate
+MBA
+Diploma
+Higher Secondary
+Secondary School
+CGPA
+GPA
+Grade
+Percentage
+University
+College
+Institute
+School
+Computer Science
+Information Technology
+Electronics
+Electrical Engineering
+Mechanical Engineering
+Civil Engineering
+Data Science
+Artificial Intelligence
+Machine Learning
+Software Engineering

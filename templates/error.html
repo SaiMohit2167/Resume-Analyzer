@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} Error — Smart Resume Analyzer{% endblock %}
+
+{% block content %}
+<section class="error-section py-6">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-6 text-center">
+        <div class="error-code">{{ code }}</div>
+        <h1 class="error-title">
+          {% if code == 404 %}Page Not Found
+          {% elif code == 500 %}Server Error
+          {% else %}Something Went Wrong{% endif %}
+        </h1>
+        <p class="error-message text-muted">{{ message }}</p>
+        <div class="d-flex gap-3 justify-content-center mt-4">
+          <a href="{{ url_for('home') }}" class="btn btn-primary-gradient px-4">
+            <i class="bi bi-house me-2"></i>Go Home
+          </a>
+          <a href="{{ url_for('upload') }}" class="btn btn-outline-glass px-4">
+            <i class="bi bi-cloud-upload me-2"></i>Analyze Resume
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
