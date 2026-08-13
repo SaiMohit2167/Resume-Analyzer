@@ -1,118 +1,349 @@
+"""
+app.py — Smart Resume Analyzer
+Flask application — production-ready for Vercel serverless deployment.
+"""
+import json
 import os
-from flask import Flask, render_template, request
-from parser.resume_parser import extract_text
-from analyzer.resume_extractor import extract_name, extract_email, extract_phone
-from analyzer.skill_extractor import extract_skills
+import tempfile
+
+from flask import Flask, flash, redirect, render_template, request, url_for
+
+from analyzer.ats_engine import calculate_ats_score
 from analyzer.education_extractor import extract_education
 from analyzer.experience_extractor import extract_experience
-from analyzer.project_extractor import extract_projects
-from analyzer.ats_engine import calculate_ats_score
 from analyzer.feedback_engine import generate_feedback
+from analyzer.project_extractor import extract_projects
+from analyzer.resume_extractor import (
+    extract_certifications,
+    extract_email,
+    extract_github,
+    extract_languages,
+    extract_linkedin,
+    extract_name,
+    extract_phone,
+)
+from analyzer.skill_extractor import extract_skills
+from database.db import (
+    delete_analysis,
+    get_all_analyses,
+    get_analysis,
+    get_latest_analysis,
+    get_recent_analyses,
+    get_stats,
+    init_db,
+    save_analysis,
+)
+from parser.resume_parser import extract_text
 
 app = Flask(__name__)
-UPLOAD_FOLDER = "uploads"
-app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.secret_key = os.environ.get("SECRET_KEY", "resume-analyzer-dev-key")
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
+
+# ─── Initialization ───────────────────────────────────────────────────────────
+try:
+    init_db()
+except Exception as e:
+    print(f"[DB Init Warning] Could not initialize database: {e}")
+
+ALLOWED_EXTENSIONS = {".pdf", ".docx"}
+JOB_ROLES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datasets", "job_roles.json")
+
+
+def load_job_roles():
+    """Return the list of available job role names from the dataset."""
+    try:
+        with open(JOB_ROLES_PATH, "r", encoding="utf-8") as f:
+            return list(json.load(f).keys())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+
+def build_chart_data(name, resume_score, ats_result):
+    """Serialize chart data for the results & dashboard pages."""
+    return json.dumps({
+        "atsScore": ats_result["score"],
+        "resumeScore": resume_score,
+        "breakdown": ats_result.get("breakdown", {}),
+        "matchedCount": len(ats_result.get("matched_skills", [])),
+        "missingCount": len(ats_result.get("missing_skills", [])),
+    })
+
+
+# ─── Error handlers ───────────────────────────────────────────────────────────
+
+@app.errorhandler(404)
+def not_found(e):
+    return render_template("error.html", code=404, message="Page not found."), 404
+
+
+@app.errorhandler(500)
+def server_error(e):
+    return render_template("error.html", code=500, message="Something went wrong. Please try again."), 500
+
+
+@app.errorhandler(413)
+def too_large(e):
+    return render_template("error.html", code=413, message="File too large. Maximum size is 5 MB."), 413
+
+
+# ─── Routes ───────────────────────────────────────────────────────────────────
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", stats=get_stats())
+
 
 @app.route("/upload", methods=["GET", "POST"])
 def upload():
     if request.method == "POST":
-
         file = request.files.get("resume")
+        job_role = request.form.get("job_role")
 
-        if file:
-            filepath = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
-            file.save(filepath)
+        if not file or not file.filename:
+            flash("Please select a resume file to upload.", "danger")
+            return redirect(url_for("upload"))
+        if not job_role:
+            flash("Please select a target job role.", "warning")
+            return redirect(url_for("upload"))
 
-            resume_text = extract_text(filepath)
+        ext = os.path.splitext(file.filename)[1].lower()
+        if ext not in ALLOWED_EXTENSIONS:
+            flash("Unsupported file format. Please upload a PDF or DOCX file.", "danger")
+            return redirect(url_for("upload"))
+
+        # Save uploaded file to a temporary directory (writable on Vercel /tmp)
+        temp_dir = tempfile.mkdtemp(prefix="resume_upload_")
+        filepath = os.path.join(temp_dir, file.filename)
+        file.save(filepath)
+
+        resume_text = extract_text(filepath)
+
+        # Clean up the temp file immediately after parsing
+        try:
+            os.remove(filepath)
+            os.rmdir(temp_dir)
+        except OSError:
+            pass
+
+        if not resume_text:
+            flash("Could not extract text from the file. Please try a different resume.", "danger")
+            return redirect(url_for("upload"))
+
+        # ── Extract resume information ─────────────────────────────────────
+        name = extract_name(resume_text)
+        email = extract_email(resume_text)
+        phone = extract_phone(resume_text)
+        github_url = extract_github(resume_text)
+        linkedin_url = extract_linkedin(resume_text)
+
+        skills = extract_skills(resume_text)
+        education = extract_education(resume_text)
+        experience = extract_experience(resume_text)
+        projects = extract_projects(resume_text)
+        certifications = extract_certifications(resume_text)
+        languages = extract_languages(resume_text)
+
+        # ── ATS score ──────────────────────────────────────────────────────
+        ats_result = calculate_ats_score(
+            resume_text, skills, job_role,
+            name=name, email=email, phone=phone,
+            education=education, experience=experience,
+            projects=projects, certifications=certifications,
+        )
+
+        # ── Resume score (out of 100) ──────────────────────────────────────
+        resume_score = 0
+        resume_score += 10 if name else 0
+        resume_score += 10 if email else 0
+        resume_score += 10 if phone else 0
+        resume_score += 20 if skills else 0
+        resume_score += 15 if education else 0
+        resume_score += 15 if experience else 0
+        resume_score += 10 if projects else 0
+        resume_score += int(ats_result["score"] * 0.10)
+        resume_score = min(resume_score, 100)
+
+        # ── Feedback ───────────────────────────────────────────────────────
+        feedback_data = generate_feedback(
+            ats_result, resume_score,
+            name, email, phone, github_url, linkedin_url,
+            skills, education, experience, projects, certifications,
+            job_role,
+        )
+        feedback = feedback_data["feedback"]
+        strengths = feedback_data["strengths"]
+        weaknesses = feedback_data["weaknesses"]
+
+        # ── Persist to database ────────────────────────────────────────────
+        analysis_id = save_analysis(
+            candidate_name=name, email=email, phone=phone,
+            github_url=github_url, linkedin_url=linkedin_url,
+            job_role=job_role, filename=file.filename,
+            skills=skills, education=education,
+            experience=experience, projects=projects,
+            certifications=certifications, languages=languages,
+            matched_skills=ats_result["matched_skills"],
+            missing_skills=ats_result["missing_skills"],
+            ats_score=ats_result["score"], resume_score=resume_score,
+            ats_breakdown=ats_result.get("breakdown", {}),
+            feedback=feedback, strengths=strengths, weaknesses=weaknesses,
+        )
+
+        return render_template(
+            "results.html",
+            analysis_id=analysis_id,
+            name=name,
+            email=email,
+            phone=phone,
+            github_url=github_url,
+            linkedin_url=linkedin_url,
+            job_role=job_role,
+            skills=skills,
+            education=education,
+            experience=experience,
+            projects=projects,
+            certifications=certifications,
+            languages=languages,
+            resume_score=resume_score,
+            ats_score=ats_result["score"],
+            matched_skills=ats_result["matched_skills"],
+            missing_skills=ats_result["missing_skills"],
+            ats_breakdown=ats_result.get("breakdown", {}),
+            feedback=feedback,
+            strengths=strengths,
+            weaknesses=weaknesses,
+            chart_data=build_chart_data(name, resume_score, ats_result),
+        )
+
+    return render_template("upload.html", job_roles=load_job_roles())
 
 
-            # Get selected job role
-            job_role = request.form.get("job_role")
+@app.route("/results")
+def results_index():
+    """Redirect to the latest saved analysis, or show the upload page if none exists."""
+    latest = get_latest_analysis()
+    if latest:
+        return redirect(url_for("results", id=latest["id"]))
+    flash("No analysis found yet. Upload a resume to get started.", "info")
+    return redirect(url_for("upload"))
 
-            # Extract Resume Information
-            name = extract_name(resume_text)
-            email = extract_email(resume_text)
-            phone = extract_phone(resume_text)
 
-            skills = extract_skills(resume_text)
-            education = extract_education(resume_text)
-            experience = extract_experience(resume_text)
-            projects = extract_projects(resume_text)
-            print("Name:", name)
-            print("Email:", email)
-            print("Phone:", phone)
-            print("Job Role:", job_role)
-            print("Skills:", skills)
+@app.route("/results/<int:id>")
+def results(id):
+    """Render a saved analysis report from the database."""
+    analysis = get_analysis(id)
+    if analysis is None:
+        flash("That analysis report could not be found.", "warning")
+        return redirect(url_for("history"))
 
-            # ATS Score
-            ats_result = calculate_ats_score(skills, job_role)
+    return render_template(
+        "results.html",
+        analysis_id=analysis["id"],
+        name=analysis["candidate_name"],
+        email=analysis["email"],
+        phone=analysis["phone"],
+        github_url=analysis["github_url"],
+        linkedin_url=analysis["linkedin_url"],
+        job_role=analysis["job_role"],
+        skills=analysis["skills"],
+        education=analysis["education"],
+        experience=analysis["experience"],
+        projects=analysis["projects"],
+        certifications=analysis["certifications"],
+        languages=analysis["languages"],
+        resume_score=analysis["resume_score"],
+        ats_score=analysis["ats_score"],
+        matched_skills=analysis["matched_skills"],
+        missing_skills=analysis["missing_skills"],
+        ats_breakdown=analysis["ats_breakdown"],
+        feedback=analysis["feedback"],
+        strengths=analysis["strengths"],
+        weaknesses=analysis["weaknesses"],
+        uploaded_at=analysis["uploaded_at"],
+        chart_data=build_chart_data(
+            analysis["candidate_name"], analysis["resume_score"],
+            {
+                "score": analysis["ats_score"],
+                "breakdown": analysis["ats_breakdown"],
+                "matched_skills": analysis["matched_skills"],
+                "missing_skills": analysis["missing_skills"],
+            },
+        ),
+    )
 
-            # AI Feedback
-            feedback = generate_feedback(ats_result)
-
-            # Resume Score (Out of 100)
-            resume_score = 0
-
-            if name:
-                resume_score += 10
-
-            if email:
-                resume_score += 10
-
-            if phone:
-                resume_score += 10
-
-            if skills:
-                resume_score += 20
-
-            if education:
-                resume_score += 15
-
-            if experience:
-                resume_score += 15
-
-            if projects:
-                resume_score += 10
-
-            # Add ATS contribution
-            resume_score += int(ats_result["score"] * 0.10)
-
-            if resume_score > 100:
-                resume_score = 100
-            return render_template(
-                "results.html",
-
-                name=name,
-                email=email,
-                phone=phone,
-
-                job_role=job_role,
-
-                skills=skills,
-                education=education,
-                experience=experience,
-                projects=projects,
-                resume_score=resume_score,
-                ats_score=ats_result["score"],
-                matched_skills=ats_result["matched_skills"],
-                missing_skills=ats_result["missing_skills"],
-
-                feedback=feedback
-            )
-
-    return render_template("upload.html")
 
 @app.route("/dashboard")
 def dashboard():
-    return render_template("dashboard.html")
+    stats = get_stats()
+    latest = get_latest_analysis()
+    recent = get_recent_analyses(limit=5)
 
-@app.route("/results")
-def results():
-    return render_template("results.html")
+    chart_data = {}
+    if latest:
+        chart_data = {
+            "atsScore": latest["ats_score"],
+            "resumeScore": latest["resume_score"],
+            "breakdown": latest["ats_breakdown"],
+            "matchedCount": len(latest["matched_skills"]),
+            "missingCount": len(latest["missing_skills"]),
+        }
+
+    return render_template(
+        "dashboard.html",
+        stats=stats,
+        has_analysis=latest is not None,
+        analysis_id=latest["id"] if latest else None,
+        name=latest["candidate_name"] if latest else "",
+        job_role=latest["job_role"] if latest else "",
+        skills=latest["skills"] if latest else [],
+        ats_score=latest["ats_score"] if latest else 0,
+        resume_score=latest["resume_score"] if latest else 0,
+        matched_skills=latest["matched_skills"] if latest else [],
+        missing_skills=latest["missing_skills"] if latest else [],
+        uploaded_at=latest["uploaded_at"] if latest else "",
+        recent_analyses=recent,
+        chart_data=json.dumps(chart_data),
+    )
+
+
+@app.route("/history")
+def history():
+    return render_template("history.html", analyses=get_all_analyses())
+
+
+@app.route("/delete/<int:analysis_id>", methods=["POST"])
+def delete(analysis_id):
+    if delete_analysis(analysis_id):
+        flash("Analysis record deleted successfully.", "success")
+    else:
+        flash("Could not find that record to delete.", "warning")
+    return redirect(url_for("history"))
+
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/contact", methods=["GET", "POST"])
+def contact():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        subject = request.form.get("subject", "General Inquiry")
+        message = request.form.get("message", "").strip()
+
+        if not name or not email or not message:
+            flash("Please fill in all required fields.", "danger")
+            return redirect(url_for("contact"))
+
+        # No backend mail service configured — acknowledge the submission.
+        flash(f"Thank you, {name}! Your message has been received. We will get back to you soon.", "success")
+        return redirect(url_for("contact"))
+
+    return render_template("contact.html")
+
 
 if __name__ == "__main__":
+    # Local development only — Vercel uses the `app` object directly.
     app.run(debug=True)

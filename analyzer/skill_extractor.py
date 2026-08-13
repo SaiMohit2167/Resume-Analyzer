@@ -7,8 +7,16 @@ import os
 import re
 
 
-def _load_skills(dataset_path="datasets/skills.txt"):
+def _get_dataset_path(filename):
+    """Return the absolute path to a dataset file."""
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, "datasets", filename)
+
+
+def _load_skills(dataset_path=None):
     """Load the master skills list from the dataset file."""
+    if dataset_path is None:
+        dataset_path = _get_dataset_path("skills.txt")
     try:
         with open(dataset_path, "r", encoding="utf-8") as f:
             return [s.strip() for s in f.read().splitlines() if s.strip()]

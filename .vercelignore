@@ -1,0 +1,17 @@
+# Local development artifacts — not needed in production
+database/*.db
+uploads/
+*.pyc
+__pycache__/
+.pdf
+.docx
+read_pdf.py
+pdf_content.txt
+.env
+venv/
+.venv/
+start_server.bat
+stop_server.bat
+start_server.ps1
+run_server.py
+server.pid

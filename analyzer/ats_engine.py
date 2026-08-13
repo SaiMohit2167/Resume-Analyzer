@@ -16,8 +16,16 @@ import os
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
-def _load_job_roles(path="datasets/job_roles.json"):
+def _get_dataset_path(filename):
+    """Return the absolute path to a dataset file."""
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, "datasets", filename)
+
+
+def _load_job_roles(path=None):
     """Load the job roles dataset."""
+    if path is None:
+        path = _get_dataset_path("job_roles.json")
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)

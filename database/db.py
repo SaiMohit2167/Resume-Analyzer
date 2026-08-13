@@ -10,7 +10,16 @@ from datetime import datetime
 
 # Path setup
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATABASE_PATH = os.path.join(BASE_DIR, "database", "resume_analyzer.db")
+
+# On Vercel the filesystem is read-only except for /tmp, so use /tmp there.
+# Local development keeps the DB alongside the project for easy inspection.
+if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+    DATABASE_PATH = "/tmp/resume_analyzer.db"
+else:
+    DATABASE_PATH = os.environ.get(
+        "RESUME_DB_PATH",
+        os.path.join(BASE_DIR, "database", "resume_analyzer.db"),
+    )
 
 # ─── Schema ───────────────────────────────────────────────────────────────────
 
@@ -47,7 +56,9 @@ CREATE TABLE IF NOT EXISTS resume_analyses (
 
 def get_connection():
     """Return a SQLite connection with Row factory enabled."""
-    os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
+    db_dir = os.path.dirname(DATABASE_PATH)
+    if db_dir:  # Avoid calling makedirs with empty string
+        os.makedirs(db_dir, exist_ok=True)
     conn = sqlite3.connect(DATABASE_PATH)
     conn.row_factory = sqlite3.Row
     return conn
@@ -193,30 +204,39 @@ def get_analysis(analysis_id):
 
 def get_latest_analysis():
     """Fetch the most recently saved analysis."""
-    with get_connection() as conn:
-        row = conn.execute(
-            "SELECT * FROM resume_analyses ORDER BY id DESC LIMIT 1"
-        ).fetchone()
-    return _row_to_dict(row)
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM resume_analyses ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        return _row_to_dict(row)
+    except Exception:
+        return None
 
 
 def get_recent_analyses(limit=5):
     """Fetch the N most recent analyses (summary fields only)."""
-    with get_connection() as conn:
-        rows = conn.execute(
-            "SELECT * FROM resume_analyses ORDER BY id DESC LIMIT ?",
-            (limit,),
-        ).fetchall()
-    return [_row_to_dict(row) for row in rows]
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM resume_analyses ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [_row_to_dict(row) for row in rows]
+    except Exception:
+        return []
 
 
 def get_all_analyses():
     """Fetch every analysis record, newest first."""
-    with get_connection() as conn:
-        rows = conn.execute(
-            "SELECT * FROM resume_analyses ORDER BY id DESC"
-        ).fetchall()
-    return [_row_to_dict(row) for row in rows]
+    try:
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM resume_analyses ORDER BY id DESC"
+            ).fetchall()
+        return [_row_to_dict(row) for row in rows]
+    except Exception:
+        return []
 
 
 def delete_analysis(analysis_id):
@@ -232,22 +252,26 @@ def delete_analysis(analysis_id):
 
 def get_stats():
     """Return aggregate statistics across all analyses."""
-    with get_connection() as conn:
-        row = conn.execute(
-            """
-            SELECT
-                COUNT(*) AS total,
-                ROUND(AVG(ats_score), 1) AS avg_ats,
-                ROUND(AVG(resume_score), 1) AS avg_resume,
-                MAX(ats_score) AS best_ats
-            FROM resume_analyses
-            """
-        ).fetchone()
-    if row:
-        return {
-            "total": row["total"] or 0,
-            "avg_ats": row["avg_ats"] or 0,
-            "avg_resume": row["avg_resume"] or 0,
-            "best_ats": row["best_ats"] or 0,
-        }
-    return {"total": 0, "avg_ats": 0, "avg_resume": 0, "best_ats": 0}
+    default = {"total": 0, "avg_ats": 0, "avg_resume": 0, "best_ats": 0}
+    try:
+        with get_connection() as conn:
+            row = conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS total,
+                    ROUND(AVG(ats_score), 1) AS avg_ats,
+                    ROUND(AVG(resume_score), 1) AS avg_resume,
+                    MAX(ats_score) AS best_ats
+                FROM resume_analyses
+                """
+            ).fetchone()
+        if row:
+            return {
+                "total": row["total"] or 0,
+                "avg_ats": row["avg_ats"] or 0,
+                "avg_resume": row["avg_resume"] or 0,
+                "best_ats": row["best_ats"] or 0,
+            }
+    except Exception:
+        pass
+    return default
