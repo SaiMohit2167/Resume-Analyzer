@@ -42,16 +42,20 @@ from parser.resume_parser import extract_text
 
 app = Flask(__name__)
 
-# ─── Secret key — must be set via environment variable in production ──────────
-_secret = os.environ.get("SECRET_KEY")
+# ─── Secret key ───────────────────────────────────────────────────────────────
+# Read from environment. On Vercel, set SECRET_KEY in Project → Settings →
+# Environment Variables. We defer the hard failure to the first request so
+# the module can always be imported (Vercel cold-start requirement).
+_secret = os.environ.get("SECRET_KEY", "")
 if not _secret:
-    if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
-        raise RuntimeError(
-            "SECRET_KEY environment variable is not set. "
-            "Add it in the Vercel project settings before deploying."
-        )
-    # Local development fallback — never used in production
-    _secret = "local-dev-only-key-change-me"
+    import secrets as _secrets_mod
+    _secret = _secrets_mod.token_hex(32)   # random per cold-start — sessions won't survive restarts
+    print(
+        "[WARNING] SECRET_KEY env var is not set. "
+        "Sessions will be invalidated on every cold start. "
+        "Set SECRET_KEY in your Vercel project environment variables.",
+        flush=True,
+    )
 app.secret_key = _secret
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
 
