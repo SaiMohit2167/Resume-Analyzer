@@ -6,8 +6,10 @@
 window.SRACharts = (function() {
 
   // Global Chart.js defaults
-  Chart.defaults.color = '#94a3b8'; // text-dim
-  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  if (typeof Chart !== 'undefined') {
+    Chart.defaults.color = '#94a3b8'; // text-dim
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  }
 
   // Shared color tokens
   const colors = {
@@ -15,16 +17,28 @@ window.SRACharts = (function() {
     success:   '#10b981',
     warning:   '#f59e0b',
     danger:    '#ef4444',
-    bg:        'rgba(255,255,255,0.04)',
+    bg:        'rgba(255,255,255,0.06)',
     border:    'rgba(255,255,255,0.08)'
   };
+
+  // Determine color based on score
+  function getScoreColor(score) {
+    if (score >= 80) return colors.success;
+    if (score >= 50) return colors.warning;
+    return colors.danger;
+  }
 
   /**
    * Initialize a donut gauge chart
    */
   function createGauge(ctxId, score, colorHex) {
     const ctx = document.getElementById(ctxId);
-    if (!ctx) return null;
+    if (!ctx || typeof Chart === 'undefined') return null;
+
+    const existing = Chart.getChart(ctx);
+    if (existing) existing.destroy();
+
+    score = Math.max(0, Math.min(100, Number(score) || 0));
 
     return new Chart(ctx, {
       type: 'doughnut',
@@ -32,9 +46,9 @@ window.SRACharts = (function() {
         labels: ['Score', 'Remaining'],
         datasets: [{
           data: [score, 100 - score],
-          backgroundColor: [colorHex, colors.bg],
+          backgroundColor: [colorHex || colors.primary, colors.bg],
           borderWidth: 0,
-          borderRadius: [10, 0]
+          borderRadius: 4
         }]
       },
       options: {
@@ -50,7 +64,7 @@ window.SRACharts = (function() {
         animation: {
           animateScale: true,
           animateRotate: true,
-          duration: 1500,
+          duration: 1000,
           easing: 'easeOutQuart'
         }
       }
@@ -62,15 +76,22 @@ window.SRACharts = (function() {
    */
   function createBreakdownChart(ctxId, breakdownData) {
     const ctx = document.getElementById(ctxId);
-    if (!ctx || !breakdownData) return null;
+    if (!ctx || typeof Chart === 'undefined') return null;
 
-    // Normalize out of 100% for display
-    const data = [
-      (breakdownData.skill_match || 0) * 2,       // max 50 -> 100
-      (breakdownData.keyword_density || 0) * 5,   // max 20 -> 100
-      (breakdownData.completeness || 0) * 5,      // max 20 -> 100
-      (breakdownData.formatting || 0) * 10        // max 10 -> 100
-    ];
+    const existing = Chart.getChart(ctx);
+    if (existing) existing.destroy();
+
+    if (typeof breakdownData === 'string') {
+      try { breakdownData = JSON.parse(breakdownData); } catch (e) { breakdownData = {}; }
+    }
+    breakdownData = breakdownData || {};
+
+    const skillMatch    = Math.min(100, Math.round(Number(breakdownData.skill_match || breakdownData.skillMatch || 0) * 2));
+    const kwDensity     = Math.min(100, Math.round(Number(breakdownData.keyword_density || breakdownData.keywordDensity || 0) * 5));
+    const completeness  = Math.min(100, Math.round(Number(breakdownData.completeness || 0) * 5));
+    const formatting    = Math.min(100, Math.round(Number(breakdownData.formatting || 0) * 10));
+
+    const data = [skillMatch, kwDensity, completeness, formatting];
 
     return new Chart(ctx, {
       type: 'bar',
@@ -84,31 +105,43 @@ window.SRACharts = (function() {
             colors.warning,
             colors.danger
           ],
-          borderWidth: 0,
           borderRadius: 4,
-          barPercentage: 0.6
+          borderSkipped: false,
+          barThickness: 14,
+          maxBarThickness: 16
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        indexAxis: 'y', // Horizontal bar
+        indexAxis: 'y',
+        layout: {
+          padding: { top: 4, bottom: 4, left: 0, right: 8 }
+        },
         plugins: {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              label: function(ctx) { return ctx.raw + '%'; }
+              label: function(ctx) { return ' ' + ctx.raw + '%'; }
             }
           }
         },
         scales: {
           x: {
-            display: false, max: 100,
-            grid: { display: false }
+            display: false,
+            min: 0,
+            max: 100,
+            grid: { display: false },
+            border: { display: false }
           },
           y: {
-            grid: { display: false, drawBorder: false },
-            ticks: { font: { size: 10 } }
+            grid: { display: false },
+            border: { display: false },
+            ticks: {
+              color: '#94a3b8',
+              font: { size: 11, weight: '500' },
+              padding: 6
+            }
           }
         }
       }
@@ -120,40 +153,56 @@ window.SRACharts = (function() {
    */
   function createRatioChart(ctxId, matched, missing) {
     const ctx = document.getElementById(ctxId);
-    if (!ctx) return null;
+    if (!ctx || typeof Chart === 'undefined') return null;
+
+    const existing = Chart.getChart(ctx);
+    if (existing) existing.destroy();
+
+    matched = Math.max(0, Number(matched) || 0);
+    missing = Math.max(0, Number(missing) || 0);
+
+    let chartData = [matched, missing];
+    let bgColors = [colors.success, colors.danger];
 
     if (matched === 0 && missing === 0) {
-      matched = 1; missing = 0; // Prevent empty chart error
+      chartData = [0, 100];
+      bgColors = [colors.success, colors.bg];
     }
 
     return new Chart(ctx, {
       type: 'doughnut',
       data: {
-        labels: ['Matched', 'Missing'],
+        labels: ['Matched Skills', 'Missing Skills'],
         datasets: [{
-          data: [matched, missing],
-          backgroundColor: [colors.success, colors.danger],
-          borderWidth: 2,
-          borderColor: '#0f1424',
-          hoverOffset: 4
+          data: chartData,
+          backgroundColor: bgColors,
+          borderWidth: 0,
+          borderRadius: 3
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '70%',
+        cutout: '78%',
+        rotation: -90,
+        circumference: 360,
         plugins: {
-          legend: { display: false }
+          legend: { display: false },
+          tooltip: {
+            enabled: !(matched === 0 && missing === 0),
+            callbacks: {
+              label: function(ctx) { return ' ' + ctx.label + ': ' + ctx.raw; }
+            }
+          }
+        },
+        animation: {
+          animateScale: true,
+          animateRotate: true,
+          duration: 1000,
+          easing: 'easeOutQuart'
         }
       }
     });
-  }
-
-  // Determine color based on score
-  function getScoreColor(score) {
-    if (score >= 80) return colors.success;
-    if (score >= 50) return colors.warning;
-    return colors.danger;
   }
 
   return {
@@ -161,7 +210,7 @@ window.SRACharts = (function() {
      * Called on Results page
      */
     initResults: function(data) {
-      if (!data) return;
+      if (!data || typeof Chart === 'undefined') return;
       createGauge('atsGauge', data.atsScore || 0, getScoreColor(data.atsScore || 0));
       createGauge('resumeGauge', data.resumeScore || 0, getScoreColor(data.resumeScore || 0));
 
@@ -170,6 +219,7 @@ window.SRACharts = (function() {
         const el = document.getElementById(id);
         if (el) {
           const target = parseInt(el.textContent, 10);
+          if (isNaN(target)) return;
           let current = 0;
           const step = Math.max(1, Math.floor(target / 40));
           const timer = setInterval(() => {
@@ -179,7 +229,7 @@ window.SRACharts = (function() {
               clearInterval(timer);
             }
             el.textContent = current;
-          }, 30);
+          }, 25);
         }
       });
     },
@@ -188,7 +238,7 @@ window.SRACharts = (function() {
      * Called on Dashboard page
      */
     initDashboard: function(data) {
-      if (!data) return;
+      if (!data || typeof Chart === 'undefined') return;
       createGauge('dashAtsGauge', data.atsScore || 0, getScoreColor(data.atsScore || 0));
       createGauge('dashResumeGauge', data.resumeScore || 0, getScoreColor(data.resumeScore || 0));
       createBreakdownChart('breakdownChart', data.breakdown || {});

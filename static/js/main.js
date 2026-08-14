@@ -1,7 +1,111 @@
 /**
  * main.js — Smart Resume Analyzer
- * Handles: drag-and-drop upload, form validation, micro-animations
+ * Handles: drag-and-drop upload, form validation, micro-animations,
+ * and client-side persistent storage synchronization.
  */
+
+// ── Persistent Storage & Sync Manager ────────────────────────────────────────
+window.SRAStorage = (function () {
+  const STORAGE_KEY = 'sra_analyses_v1';
+
+  function getAll() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      console.warn('Could not read from localStorage:', e);
+      return [];
+    }
+  }
+
+  function saveAll(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {
+      console.warn('Could not write to localStorage:', e);
+    }
+  }
+
+  function saveAnalysis(record) {
+    if (!record || !record.id) return;
+    const list = getAll();
+    const idx = list.findIndex(item => item.id === record.id || item.id === parseInt(record.id, 10));
+    if (idx >= 0) {
+      list[idx] = Object.assign({}, list[idx], record);
+    } else {
+      list.unshift(record);
+    }
+    saveAll(list);
+    // Background sync to ensure server is in sync
+    syncWithServer();
+  }
+
+  function getAnalysisById(id) {
+    const numericId = parseInt(id, 10);
+    const list = getAll();
+    return list.find(item => item.id === numericId || item.id === id) || null;
+  }
+
+  function deleteAnalysis(id) {
+    const numericId = parseInt(id, 10);
+    const list = getAll().filter(item => item.id !== numericId && item.id !== id);
+    saveAll(list);
+  }
+
+  function clearAll() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+  }
+
+  async function syncWithServer() {
+    const localList = getAll();
+    if (!localList || localList.length === 0) {
+      // Initialize local storage from server if empty
+      try {
+        const res = await fetch('/api/analyses');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.analyses && data.analyses.length > 0) {
+            saveAll(data.analyses);
+          }
+        }
+      } catch (e) {}
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ analyses: localList })
+      });
+      if (res.ok) {
+        const result = await res.json();
+        if (result && result.analyses && result.analyses.length > 0) {
+          saveAll(result.analyses);
+        }
+        return result;
+      }
+    } catch (e) {
+      console.warn('Background sync failed:', e);
+    }
+  }
+
+  // Automatic background sync on load
+  if (typeof window !== 'undefined') {
+    setTimeout(syncWithServer, 200);
+  }
+
+  return {
+    getAll,
+    saveAnalysis,
+    getAnalysisById,
+    deleteAnalysis,
+    clearAll,
+    syncWithServer
+  };
+})();
 
 document.addEventListener('DOMContentLoaded', function () {
 

@@ -160,28 +160,46 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+  // If server rendered empty state but localStorage has analyses, sync and reload
+  var emptyState = document.querySelector('.glass-card.p-5.text-center');
+  if (emptyState && !document.getElementById('history-table') && window.SRAStorage) {
+    var localItems = SRAStorage.getAll();
+    if (localItems && localItems.length > 0) {
+      SRAStorage.syncWithServer().then(function() {
+        window.location.reload();
+      });
+      return;
+    }
+  }
+
   // Wire up delete buttons to the modal
   var deleteModalEl = document.getElementById('deleteModal');
   if (!deleteModalEl) return;
   var modal = new bootstrap.Modal(deleteModalEl);
   var deleteForm = document.getElementById('delete-form');
+  var activeDeleteId = null;
 
   document.querySelectorAll('.delete-btn').forEach(function(btn) {
     btn.addEventListener('click', function() {
       var name = btn.getAttribute('data-name');
       var url  = btn.getAttribute('data-url');
+      activeDeleteId = btn.getAttribute('data-id');
       document.getElementById('delete-candidate-name').textContent = name;
       deleteForm.action = url || '';
       modal.show();
     });
   });
 
-  // Prevent accidental double-submit of the delete form
-  deleteForm.addEventListener('submit', function() {
+  // Handle delete form submission
+  deleteForm.addEventListener('submit', function(e) {
     var submitBtn = deleteForm.querySelector('button[type="submit"]');
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
+    }
+
+    if (activeDeleteId && window.SRAStorage) {
+      SRAStorage.deleteAnalysis(activeDeleteId);
     }
   });
 });

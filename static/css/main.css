@@ -552,8 +552,15 @@ body > main {
 
 .gauge-center-text {
   position: absolute;
-  display: flex; flex-direction: column; align-items: center;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
+  z-index: 2;
 }
 .gauge-number { font-size: 2rem; font-weight: 800; line-height: 1; color: var(--color-text); }
 .gauge-unit   { font-size: 0.75rem; color: var(--color-text-muted); }
@@ -624,11 +631,34 @@ body > main {
 
 .chart-title { font-size: 0.85rem; font-weight: 700; color: var(--color-text); margin-bottom: 0.75rem; }
 
-.dash-gauge-wrap {
-  width: 140px; height: 140px;
+.dash-gauge-wrap,
+.dash-chart-wrap {
+  width: 140px;
+  height: 140px;
   position: relative;
-  display: flex; align-items: center; justify-content: center;
-  margin-bottom: 0.5rem;
+  margin: 0 auto 0.5rem auto;
+  flex-shrink: 0;
+}
+
+.dash-gauge-wrap canvas,
+.dash-chart-wrap canvas {
+  width: 140px !important;
+  height: 140px !important;
+  display: block;
+}
+
+.dash-bar-wrap {
+  width: 100%;
+  height: 140px;
+  position: relative;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.dash-bar-wrap canvas {
+  width: 100% !important;
+  height: 140px !important;
+  display: block;
 }
 
 .chart-legend { font-size: 0.75rem; }

@@ -1,7 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Analysis Results — {{ name or 'Resume' }} — Smart Resume Analyzer{% endblock %}
+{% block title %}{% if not_found %}Analysis Report — Smart Resume Analyzer{% else %}Analysis Results — {{ name or 'Resume' }} — Smart Resume Analyzer{% endif %}{% endblock %}
 
 {% block content %}
+{% if not_found %}
+<section class="results-section py-5">
+  <div class="container py-5 text-center">
+    <div id="recovery-box" class="glass-card p-5 mx-auto" style="max-width: 540px;" data-target-id="{{ target_id }}">
+      <div id="recovery-loading">
+        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+        <h3 class="text-light">Restoring Analysis...</h3>
+        <p class="text-muted">Loading your saved analysis from browser storage.</p>
+      </div>
+      <div id="recovery-failed" style="display:none">
+        <i class="bi bi-exclamation-circle text-warning mb-3" style="font-size: 3rem;"></i>
+        <h3 class="text-light">Analysis Not Found</h3>
+        <p class="text-muted">That analysis report could not be found or has been deleted.</p>
+        <div class="d-flex gap-3 justify-content-center mt-4">
+          <a href="{{ url_for('history') }}" class="btn btn-outline-glass px-4">View History</a>
+          <a href="{{ url_for('upload') }}" class="btn btn-primary-gradient px-4">Analyze Resume</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% else %}
 <section class="results-section py-5">
   <div class="container">
 
@@ -365,20 +387,67 @@
 
   </div>
 </section>
+{% endif %}
 
-<!-- Hidden chart data for JS -->
-<div id="chart-data" data-json="{{ chart_data | e }}" style="display:none"></div>
+<!-- Hidden chart and record data for JS -->
+<div id="chart-data" data-json="{{ chart_data | e if chart_data else '{}' }}" style="display:none"></div>
+<div id="record-data" data-json="{{ record_json | e if record_json else '{}' }}" style="display:none"></div>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
+    // 1. If not found, attempt recovery from client localStorage
+    var recoveryBox = document.getElementById('recovery-box');
+    if (recoveryBox) {
+      var targetId = parseInt(recoveryBox.getAttribute('data-target-id'), 10);
+      if (window.SRAStorage) {
+        var localRecord = SRAStorage.getAnalysisById(targetId);
+        if (localRecord) {
+          SRAStorage.syncWithServer().then(function() {
+            window.location.reload();
+          }).catch(function() {
+            showRecoveryFailed();
+          });
+        } else {
+          showRecoveryFailed();
+        }
+      } else {
+        showRecoveryFailed();
+      }
+      function showRecoveryFailed() {
+        var loading = document.getElementById('recovery-loading');
+        var failed = document.getElementById('recovery-failed');
+        if (loading) loading.style.display = 'none';
+        if (failed) failed.style.display = 'block';
+      }
+      return;
+    }
+
+    // 2. Save current analysis to localStorage permanently
+    var recordEl = document.getElementById('record-data');
+    if (recordEl && window.SRAStorage) {
+      try {
+        var record = JSON.parse(recordEl.getAttribute('data-json') || '{}');
+        if (record && record.id) {
+          SRAStorage.saveAnalysis(record);
+        }
+      } catch (e) {
+        console.warn('Could not cache analysis locally:', e);
+      }
+    }
+
+    // 3. Render charts
     var raw = document.getElementById('chart-data');
     if (!raw) return;
-    var data = JSON.parse(raw.getAttribute('data-json') || '{}');
-    if (window.SRACharts) {
-      SRACharts.initResults(data);
+    try {
+      var data = JSON.parse(raw.getAttribute('data-json') || '{}');
+      if (window.SRACharts) {
+        SRACharts.initResults(data);
+      }
+    } catch (e) {
+      console.warn('Could not parse chart data:', e);
     }
   });
 </script>

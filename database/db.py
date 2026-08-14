@@ -140,56 +140,163 @@ def save_analysis(
     matched_skills, missing_skills,
     ats_score, resume_score, ats_breakdown,
     feedback, strengths, weaknesses,
+    uploaded_at=None,
+    record_id=None,
 ):
-    """Insert a new analysis record and return its row id."""
-    uploaded_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    """Insert or restore an analysis record and return its row id."""
+    if not uploaded_at:
+        uploaded_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
     with get_connection() as conn:
-        cursor = conn.execute(
-            """
-            INSERT INTO resume_analyses (
-                candidate_name, email, phone, github_url, linkedin_url,
-                job_role, filename, skills, education, experience,
-                projects, certifications, languages,
-                matched_skills, missing_skills,
-                ats_score, resume_score, ats_breakdown,
-                feedback, strengths, weaknesses, uploaded_at
-            ) VALUES (
-                ?, ?, ?, ?, ?,
-                ?, ?, ?, ?, ?,
-                ?, ?, ?,
-                ?, ?,
-                ?, ?, ?,
-                ?, ?, ?, ?
+        if record_id:
+            cursor = conn.execute(
+                """
+                INSERT OR REPLACE INTO resume_analyses (
+                    id, candidate_name, email, phone, github_url, linkedin_url,
+                    job_role, filename, skills, education, experience,
+                    projects, certifications, languages,
+                    matched_skills, missing_skills,
+                    ats_score, resume_score, ats_breakdown,
+                    feedback, strengths, weaknesses, uploaded_at
+                ) VALUES (
+                    ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?,
+                    ?, ?, ?,
+                    ?, ?,
+                    ?, ?, ?,
+                    ?, ?, ?, ?
+                )
+                """,
+                (
+                    int(record_id),
+                    candidate_name or "",
+                    email or "",
+                    phone or "",
+                    github_url or "",
+                    linkedin_url or "",
+                    job_role or "",
+                    filename or "",
+                    _encode(skills),
+                    _encode(education),
+                    _encode(experience),
+                    _encode(projects),
+                    _encode(certifications),
+                    _encode(languages),
+                    _encode(matched_skills),
+                    _encode(missing_skills),
+                    int(ats_score or 0),
+                    int(resume_score or 0),
+                    json.dumps(ats_breakdown or {}),
+                    _encode(feedback),
+                    _encode(strengths),
+                    _encode(weaknesses),
+                    uploaded_at,
+                ),
             )
-            """,
-            (
-                candidate_name or "",
-                email or "",
-                phone or "",
-                github_url or "",
-                linkedin_url or "",
-                job_role or "",
-                filename or "",
-                _encode(skills),
-                _encode(education),
-                _encode(experience),
-                _encode(projects),
-                _encode(certifications),
-                _encode(languages),
-                _encode(matched_skills),
-                _encode(missing_skills),
-                int(ats_score or 0),
-                int(resume_score or 0),
-                json.dumps(ats_breakdown or {}),
-                _encode(feedback),
-                _encode(strengths),
-                _encode(weaknesses),
-                uploaded_at,
-            ),
-        )
-        conn.commit()
-        return cursor.lastrowid
+            conn.commit()
+            return int(record_id)
+        else:
+            cursor = conn.execute(
+                """
+                INSERT INTO resume_analyses (
+                    candidate_name, email, phone, github_url, linkedin_url,
+                    job_role, filename, skills, education, experience,
+                    projects, certifications, languages,
+                    matched_skills, missing_skills,
+                    ats_score, resume_score, ats_breakdown,
+                    feedback, strengths, weaknesses, uploaded_at
+                ) VALUES (
+                    ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?,
+                    ?, ?, ?,
+                    ?, ?,
+                    ?, ?, ?,
+                    ?, ?, ?, ?
+                )
+                """,
+                (
+                    candidate_name or "",
+                    email or "",
+                    phone or "",
+                    github_url or "",
+                    linkedin_url or "",
+                    job_role or "",
+                    filename or "",
+                    _encode(skills),
+                    _encode(education),
+                    _encode(experience),
+                    _encode(projects),
+                    _encode(certifications),
+                    _encode(languages),
+                    _encode(matched_skills),
+                    _encode(missing_skills),
+                    int(ats_score or 0),
+                    int(resume_score or 0),
+                    json.dumps(ats_breakdown or {}),
+                    _encode(feedback),
+                    _encode(strengths),
+                    _encode(weaknesses),
+                    uploaded_at,
+                ),
+            )
+            conn.commit()
+            return cursor.lastrowid
+
+
+def sync_analyses(analyses_list):
+    """
+    Sync a list of analysis records (e.g. from client localStorage).
+    Inserts any records not already present in the database.
+    Returns list of all synced record IDs.
+    """
+    if not isinstance(analyses_list, list):
+        return []
+
+    with get_connection() as conn:
+        existing_ids = {
+            row[0] for row in conn.execute("SELECT id FROM resume_analyses").fetchall()
+        }
+
+    synced_ids = []
+    for item in analyses_list:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id")
+        if item_id and item_id in existing_ids:
+            synced_ids.append(item_id)
+            continue
+
+        try:
+            saved_id = save_analysis(
+                candidate_name=item.get("candidate_name", ""),
+                email=item.get("email", ""),
+                phone=item.get("phone", ""),
+                github_url=item.get("github_url", ""),
+                linkedin_url=item.get("linkedin_url", ""),
+                job_role=item.get("job_role", ""),
+                filename=item.get("filename", ""),
+                skills=item.get("skills", []),
+                education=item.get("education", []),
+                experience=item.get("experience", []),
+                projects=item.get("projects", []),
+                certifications=item.get("certifications", []),
+                languages=item.get("languages", []),
+                matched_skills=item.get("matched_skills", []),
+                missing_skills=item.get("missing_skills", []),
+                ats_score=item.get("ats_score", 0),
+                resume_score=item.get("resume_score", 0),
+                ats_breakdown=item.get("ats_breakdown", {}),
+                feedback=item.get("feedback", []),
+                strengths=item.get("strengths", []),
+                weaknesses=item.get("weaknesses", []),
+                uploaded_at=item.get("uploaded_at"),
+                record_id=item_id,
+            )
+            synced_ids.append(saved_id)
+        except Exception as e:
+            print(f"[Sync Warning] Could not restore record {item_id}: {e}")
+
+    return synced_ids
 
 
 def get_analysis(analysis_id):

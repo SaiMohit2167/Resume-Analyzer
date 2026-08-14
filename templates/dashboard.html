@@ -45,57 +45,6 @@
     </div>
 
     {% if has_analysis %}
-    <!-- ── Charts Row ──────────────────────────────────────────────────── -->
-    <div class="row g-4 mb-4">
-      <!-- ATS Gauge -->
-      <div class="col-md-6 col-lg-3">
-        <div class="glass-card p-4 text-center h-100">
-          <h2 class="chart-title">ATS Score</h2>
-          <div class="dash-gauge-wrap mx-auto position-relative">
-            <canvas id="dashAtsGauge" width="160" height="160"></canvas>
-            <div class="gauge-center-text">
-              <span class="gauge-number">{{ ats_score }}</span>
-            </div>
-          </div>
-          <p class="text-muted small mt-2">For: {{ job_role }}</p>
-        </div>
-      </div>
-
-      <!-- Resume Score Gauge -->
-      <div class="col-md-6 col-lg-3">
-        <div class="glass-card p-4 text-center h-100">
-          <h2 class="chart-title">Resume Score</h2>
-          <div class="dash-gauge-wrap mx-auto position-relative">
-            <canvas id="dashResumeGauge" width="160" height="160"></canvas>
-            <div class="gauge-center-text">
-              <span class="gauge-number">{{ resume_score }}</span>
-            </div>
-          </div>
-          <p class="text-muted small mt-2">Overall completeness</p>
-        </div>
-      </div>
-
-      <!-- Skill Match Donut -->
-      <div class="col-md-6 col-lg-3">
-        <div class="glass-card p-4 text-center h-100">
-          <h2 class="chart-title">Skill Match</h2>
-          <canvas id="skillMatchChart" width="160" height="160"></canvas>
-          <div class="chart-legend mt-2">
-            <span class="legend-dot bg-success"></span><span class="small text-muted">Matched ({{ matched_skills | length }})</span>&nbsp;
-            <span class="legend-dot bg-danger"></span><span class="small text-muted">Missing ({{ missing_skills | length }})</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ATS Breakdown Bar -->
-      <div class="col-md-6 col-lg-3">
-        <div class="glass-card p-4 h-100">
-          <h2 class="chart-title text-center">ATS Breakdown</h2>
-          <canvas id="breakdownChart" width="160" height="160"></canvas>
-        </div>
-      </div>
-    </div>
-
     <!-- ── Current Analysis Summary ───────────────────────────────────── -->
     <div class="glass-card p-4 mb-4">
       <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
@@ -209,20 +158,22 @@
 
   </div>
 </section>
-
-<div id="chart-data" data-json="{{ chart_data | e }}" style="display:none"></div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  var raw = document.getElementById('chart-data');
-  if (!raw) return;
-  var data = JSON.parse(raw.getAttribute('data-json') || '{}');
-  if (window.SRACharts) {
-    SRACharts.initDashboard(data);
+  // If server has no analysis but client localStorage does, sync and reload
+  {% if not has_analysis %}
+  if (window.SRAStorage) {
+    var localList = SRAStorage.getAll();
+    if (localList && localList.length > 0) {
+      SRAStorage.syncWithServer().then(function() {
+        window.location.reload();
+      });
+    }
   }
+  {% endif %}
 });
 </script>
 {% endblock %}

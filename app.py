@@ -32,6 +32,7 @@ from database.db import (
     get_stats,
     init_db,
     save_analysis,
+    sync_analyses,
 )
 from parser.resume_parser import extract_text
 
@@ -189,8 +190,35 @@ def upload():
             feedback=feedback, strengths=strengths, weaknesses=weaknesses,
         )
 
+        full_record = {
+            "id": analysis_id,
+            "candidate_name": name,
+            "email": email,
+            "phone": phone,
+            "github_url": github_url,
+            "linkedin_url": linkedin_url,
+            "job_role": job_role,
+            "filename": file.filename,
+            "skills": skills,
+            "education": education,
+            "experience": experience,
+            "projects": projects,
+            "certifications": certifications,
+            "languages": languages,
+            "matched_skills": ats_result["matched_skills"],
+            "missing_skills": ats_result["missing_skills"],
+            "ats_score": ats_result["score"],
+            "resume_score": resume_score,
+            "ats_breakdown": ats_result.get("breakdown", {}),
+            "feedback": feedback,
+            "strengths": strengths,
+            "weaknesses": weaknesses,
+            "uploaded_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+
         return render_template(
             "results.html",
+            not_found=False,
             analysis_id=analysis_id,
             name=name,
             email=email,
@@ -213,6 +241,7 @@ def upload():
             strengths=strengths,
             weaknesses=weaknesses,
             chart_data=build_chart_data(name, resume_score, ats_result),
+            record_json=json.dumps(full_record),
         )
 
     return render_template("upload.html", job_roles=load_job_roles())
@@ -233,11 +262,15 @@ def results(id):
     """Render a saved analysis report from the database."""
     analysis = get_analysis(id)
     if analysis is None:
-        flash("That analysis report could not be found.", "warning")
-        return redirect(url_for("history"))
+        return render_template(
+            "results.html",
+            not_found=True,
+            target_id=id,
+        )
 
     return render_template(
         "results.html",
+        not_found=False,
         analysis_id=analysis["id"],
         name=analysis["candidate_name"],
         email=analysis["email"],
@@ -269,6 +302,7 @@ def results(id):
                 "missing_skills": analysis["missing_skills"],
             },
         ),
+        record_json=json.dumps(analysis),
     )
 
 
@@ -311,13 +345,43 @@ def history():
     return render_template("history.html", analyses=get_all_analyses())
 
 
-@app.route("/delete/<int:analysis_id>", methods=["POST"])
+@app.route("/delete/<int:analysis_id>", methods=["POST", "DELETE"])
 def delete(analysis_id):
-    if delete_analysis(analysis_id):
+    success = delete_analysis(analysis_id)
+    if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.method == "DELETE":
+        return {"status": "success" if success else "error", "id": analysis_id}
+    if success:
         flash("Analysis record deleted successfully.", "success")
     else:
         flash("Could not find that record to delete.", "warning")
     return redirect(url_for("history"))
+
+
+@app.route("/api/sync", methods=["POST"])
+def api_sync():
+    """
+    Sync client localStorage analyses to SQLite database.
+    Enables permanent persistence across Vercel serverless restarts.
+    """
+    try:
+        data = request.get_json(force=True, silent=True) or {}
+        analyses = data.get("analyses", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+        synced_ids = sync_analyses(analyses)
+        all_records = get_all_analyses()
+        return {
+            "status": "success",
+            "synced_count": len(synced_ids),
+            "total_records": len(all_records),
+            "analyses": all_records,
+        }
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
+
+@app.route("/api/analyses", methods=["GET"])
+def api_get_analyses():
+    """Return all stored analyses as JSON."""
+    return {"status": "success", "analyses": get_all_analyses()}
 
 
 @app.route("/about")
