@@ -357,6 +357,14 @@ def delete_analysis(analysis_id):
     return cursor.rowcount > 0
 
 
+def clear_all_analyses():
+    """Delete all analysis records from the database."""
+    with get_connection() as conn:
+        conn.execute("DELETE FROM resume_analyses")
+        conn.commit()
+    return True
+
+
 def get_stats():
     """Return aggregate statistics across all analyses."""
     default = {"total": 0, "avg_ats": 0, "avg_resume": 0, "best_ats": 0}
