@@ -4,9 +4,13 @@ Flask application — production-ready for Vercel serverless deployment.
 """
 import json
 import os
+import shutil
 import tempfile
+from datetime import datetime
+from urllib.parse import urlparse
 
 from flask import Flask, flash, redirect, render_template, request, url_for
+from werkzeug.utils import secure_filename
 
 from analyzer.ats_engine import calculate_ats_score
 from analyzer.education_extractor import extract_education
@@ -37,7 +41,18 @@ from database.db import (
 from parser.resume_parser import extract_text
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "resume-analyzer-dev-key")
+
+# ─── Secret key — must be set via environment variable in production ──────────
+_secret = os.environ.get("SECRET_KEY")
+if not _secret:
+    if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+        raise RuntimeError(
+            "SECRET_KEY environment variable is not set. "
+            "Add it in the Vercel project settings before deploying."
+        )
+    # Local development fallback — never used in production
+    _secret = "local-dev-only-key-change-me"
+app.secret_key = _secret
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB
 
 # ─── Initialization ───────────────────────────────────────────────────────────
@@ -47,6 +62,11 @@ except Exception as e:
     print(f"[DB Init Warning] Could not initialize database: {e}")
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx"}
+# MIME types allowed — mapped to extension for double-check
+ALLOWED_MIME_TYPES = {
+    "application/pdf": ".pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+}
 JOB_ROLES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datasets", "job_roles.json")
 
 
@@ -57,6 +77,32 @@ def load_job_roles():
             return list(json.load(f).keys())
     except (FileNotFoundError, json.JSONDecodeError):
         return []
+
+
+def is_safe_url(url: str) -> bool:
+    """Return True only if the URL scheme is http or https."""
+    if not url:
+        return False
+    try:
+        scheme = urlparse(url).scheme.lower()
+        return scheme in ("http", "https")
+    except Exception:
+        return False
+
+
+def sanitize_url(url: str) -> str:
+    """Return the URL if safe, otherwise prepend https://. Rejects javascript: and data: URIs."""
+    if not url:
+        return ""
+    if is_safe_url(url):
+        return url
+    # No scheme at all — prepend https
+    if "://" not in url:
+        candidate = "https://" + url
+        if is_safe_url(candidate):
+            return candidate
+    # Anything else (javascript:, data:, etc.) is dropped
+    return ""
 
 
 def build_chart_data(name, resume_score, ats_result):
@@ -98,8 +144,9 @@ def home():
 def upload():
     if request.method == "POST":
         file = request.files.get("resume")
-        job_role = request.form.get("job_role")
+        job_role = request.form.get("job_role", "").strip()
 
+        # ── Basic input validation ─────────────────────────────────────────
         if not file or not file.filename:
             flash("Please select a resume file to upload.", "danger")
             return redirect(url_for("upload"))
@@ -107,88 +154,110 @@ def upload():
             flash("Please select a target job role.", "warning")
             return redirect(url_for("upload"))
 
-        ext = os.path.splitext(file.filename)[1].lower()
+        # ── Sanitize filename to prevent path traversal ────────────────────
+        safe_name = secure_filename(file.filename)
+        if not safe_name:
+            flash("Invalid filename. Please rename your file and try again.", "danger")
+            return redirect(url_for("upload"))
+
+        ext = os.path.splitext(safe_name)[1].lower()
         if ext not in ALLOWED_EXTENSIONS:
             flash("Unsupported file format. Please upload a PDF or DOCX file.", "danger")
             return redirect(url_for("upload"))
 
-        # Save uploaded file to a temporary directory (writable on Vercel /tmp)
+        # ── MIME type validation via magic bytes ───────────────────────────
+        header = file.read(4)
+        file.seek(0)
+        is_pdf  = header[:4] == b"%PDF"
+        is_docx = header[:2] == b"PK"  # ZIP-based (DOCX) magic bytes
+        if ext == ".pdf" and not is_pdf:
+            flash("The uploaded file does not appear to be a valid PDF.", "danger")
+            return redirect(url_for("upload"))
+        if ext == ".docx" and not is_docx:
+            flash("The uploaded file does not appear to be a valid DOCX.", "danger")
+            return redirect(url_for("upload"))
+
+        # ── Save to temp dir and process — always clean up ─────────────────
         temp_dir = tempfile.mkdtemp(prefix="resume_upload_")
-        filepath = os.path.join(temp_dir, file.filename)
-        file.save(filepath)
-
-        resume_text = extract_text(filepath)
-
-        # Clean up the temp file immediately after parsing
+        filepath = os.path.join(temp_dir, safe_name)
         try:
-            os.remove(filepath)
-            os.rmdir(temp_dir)
-        except OSError:
-            pass
+            file.save(filepath)
+            resume_text = extract_text(filepath)
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
-        if not resume_text:
+        if not resume_text or not resume_text.strip():
             flash("Could not extract text from the file. Please try a different resume.", "danger")
             return redirect(url_for("upload"))
 
-        # ── Extract resume information ─────────────────────────────────────
-        name = extract_name(resume_text)
-        email = extract_email(resume_text)
-        phone = extract_phone(resume_text)
-        github_url = extract_github(resume_text)
-        linkedin_url = extract_linkedin(resume_text)
+        # ── Run analysis pipeline with full error boundary ─────────────────
+        try:
+            name        = extract_name(resume_text)
+            email       = extract_email(resume_text)
+            phone       = extract_phone(resume_text)
+            github_url  = sanitize_url(extract_github(resume_text))
+            linkedin_url = sanitize_url(extract_linkedin(resume_text))
 
-        skills = extract_skills(resume_text)
-        education = extract_education(resume_text)
-        experience = extract_experience(resume_text)
-        projects = extract_projects(resume_text)
-        certifications = extract_certifications(resume_text)
-        languages = extract_languages(resume_text)
+            skills        = extract_skills(resume_text)
+            education     = extract_education(resume_text)
+            experience    = extract_experience(resume_text)
+            projects      = extract_projects(resume_text)
+            certifications = extract_certifications(resume_text)
+            languages     = extract_languages(resume_text)
 
-        # ── ATS score ──────────────────────────────────────────────────────
-        ats_result = calculate_ats_score(
-            resume_text, skills, job_role,
-            name=name, email=email, phone=phone,
-            education=education, experience=experience,
-            projects=projects, certifications=certifications,
-        )
+            # ── ATS score ─────────────────────────────────────────────────
+            ats_result = calculate_ats_score(
+                resume_text, skills, job_role,
+                name=name, email=email, phone=phone,
+                education=education, experience=experience,
+                projects=projects, certifications=certifications,
+            )
 
-        # ── Resume score (out of 100) ──────────────────────────────────────
-        resume_score = 0
-        resume_score += 10 if name else 0
-        resume_score += 10 if email else 0
-        resume_score += 10 if phone else 0
-        resume_score += 20 if skills else 0
-        resume_score += 15 if education else 0
-        resume_score += 15 if experience else 0
-        resume_score += 10 if projects else 0
-        resume_score += int(ats_result["score"] * 0.10)
-        resume_score = min(resume_score, 100)
+            # ── Resume score (out of 100) ──────────────────────────────────
+            resume_score = 0
+            resume_score += 10 if name else 0
+            resume_score += 10 if email else 0
+            resume_score += 10 if phone else 0
+            resume_score += 20 if skills else 0
+            resume_score += 15 if education else 0
+            resume_score += 15 if experience else 0
+            resume_score += 10 if projects else 0
+            resume_score += int(ats_result["score"] * 0.10)
+            resume_score = min(resume_score, 100)
 
-        # ── Feedback ───────────────────────────────────────────────────────
-        feedback_data = generate_feedback(
-            ats_result, resume_score,
-            name, email, phone, github_url, linkedin_url,
-            skills, education, experience, projects, certifications,
-            job_role,
-        )
-        feedback = feedback_data["feedback"]
-        strengths = feedback_data["strengths"]
-        weaknesses = feedback_data["weaknesses"]
+            # ── Feedback ──────────────────────────────────────────────────
+            feedback_data = generate_feedback(
+                ats_result, resume_score,
+                name, email, phone, github_url, linkedin_url,
+                skills, education, experience, projects, certifications,
+                job_role,
+            )
+            feedback  = feedback_data["feedback"]
+            strengths = feedback_data["strengths"]
+            weaknesses = feedback_data["weaknesses"]
 
-        # ── Persist to database ────────────────────────────────────────────
-        analysis_id = save_analysis(
-            candidate_name=name, email=email, phone=phone,
-            github_url=github_url, linkedin_url=linkedin_url,
-            job_role=job_role, filename=file.filename,
-            skills=skills, education=education,
-            experience=experience, projects=projects,
-            certifications=certifications, languages=languages,
-            matched_skills=ats_result["matched_skills"],
-            missing_skills=ats_result["missing_skills"],
-            ats_score=ats_result["score"], resume_score=resume_score,
-            ats_breakdown=ats_result.get("breakdown", {}),
-            feedback=feedback, strengths=strengths, weaknesses=weaknesses,
-        )
+            # ── Persist to database ────────────────────────────────────────
+            uploaded_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            analysis_id = save_analysis(
+                candidate_name=name, email=email, phone=phone,
+                github_url=github_url, linkedin_url=linkedin_url,
+                job_role=job_role, filename=safe_name,
+                skills=skills, education=education,
+                experience=experience, projects=projects,
+                certifications=certifications, languages=languages,
+                matched_skills=ats_result["matched_skills"],
+                missing_skills=ats_result["missing_skills"],
+                ats_score=ats_result["score"], resume_score=resume_score,
+                ats_breakdown=ats_result.get("breakdown", {}),
+                feedback=feedback, strengths=strengths, weaknesses=weaknesses,
+            )
+            if not analysis_id:
+                raise RuntimeError("Database did not return a valid analysis ID.")
+
+        except Exception as exc:
+            app.logger.error("Analysis pipeline error: %s", exc, exc_info=True)
+            flash("An unexpected error occurred while analysing your resume. Please try again.", "danger")
+            return redirect(url_for("upload"))
 
         full_record = {
             "id": analysis_id,
@@ -198,7 +267,7 @@ def upload():
             "github_url": github_url,
             "linkedin_url": linkedin_url,
             "job_role": job_role,
-            "filename": file.filename,
+            "filename": safe_name,
             "skills": skills,
             "education": education,
             "experience": experience,
@@ -213,7 +282,7 @@ def upload():
             "feedback": feedback,
             "strengths": strengths,
             "weaknesses": weaknesses,
-            "uploaded_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
+            "uploaded_at": uploaded_at,
         }
 
         return render_template(
@@ -240,6 +309,7 @@ def upload():
             feedback=feedback,
             strengths=strengths,
             weaknesses=weaknesses,
+            uploaded_at=uploaded_at,
             chart_data=build_chart_data(name, resume_score, ats_result),
             record_json=json.dumps(full_record),
         )
@@ -345,10 +415,10 @@ def history():
     return render_template("history.html", analyses=get_all_analyses())
 
 
-@app.route("/delete/<int:analysis_id>", methods=["POST", "DELETE"])
+@app.route("/delete/<int:analysis_id>", methods=["POST"])
 def delete(analysis_id):
     success = delete_analysis(analysis_id)
-    if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.method == "DELETE":
+    if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return {"status": "success" if success else "error", "id": analysis_id}
     if success:
         flash("Analysis record deleted successfully.", "success")
@@ -363,10 +433,38 @@ def api_sync():
     Sync client localStorage analyses to SQLite database.
     Enables permanent persistence across Vercel serverless restarts.
     """
+    # Enforce payload size cap (100 KB) to prevent data flooding
+    if request.content_length and request.content_length > 100 * 1024:
+        return {"status": "error", "message": "Payload too large."}, 413
+
     try:
         data = request.get_json(force=True, silent=True) or {}
-        analyses = data.get("analyses", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
-        synced_ids = sync_analyses(analyses)
+        if not isinstance(data, dict):
+            return {"status": "error", "message": "Invalid payload format."}, 400
+
+        analyses = data.get("analyses", [])
+        if not isinstance(analyses, list):
+            return {"status": "error", "message": "analyses must be a list."}, 400
+
+        # Cap number of records accepted per request
+        analyses = analyses[:50]
+
+        # Validate each record — only accept known string/number fields
+        ALLOWED_KEYS = {
+            "id", "candidate_name", "email", "phone", "github_url", "linkedin_url",
+            "job_role", "filename", "skills", "education", "experience", "projects",
+            "certifications", "languages", "matched_skills", "missing_skills",
+            "ats_score", "resume_score", "ats_breakdown", "feedback",
+            "strengths", "weaknesses", "uploaded_at",
+        }
+        sanitized = []
+        for item in analyses:
+            if not isinstance(item, dict):
+                continue
+            clean = {k: v for k, v in item.items() if k in ALLOWED_KEYS}
+            sanitized.append(clean)
+
+        synced_ids = sync_analyses(sanitized)
         all_records = get_all_analyses()
         return {
             "status": "success",
@@ -375,7 +473,8 @@ def api_sync():
             "analyses": all_records,
         }
     except Exception as e:
-        return {"status": "error", "message": str(e)}, 500
+        app.logger.error("Sync error: %s", e, exc_info=True)
+        return {"status": "error", "message": "Sync failed."}, 500
 
 
 @app.route("/api/analyses", methods=["GET"])
@@ -410,4 +509,4 @@ def contact():
 
 if __name__ == "__main__":
     # Local development only — Vercel uses the `app` object directly.
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG", "0") == "1")

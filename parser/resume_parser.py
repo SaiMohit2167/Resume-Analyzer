@@ -27,7 +27,7 @@ def _extract_pdf(filepath):
         text = ""
         reader = PdfReader(filepath)
         for page in reader.pages:
-            text += page.extract_text()
+            text += page.extract_text() or ""
         return text
     except Exception as e:
         print(f"[PDF Parser Error] {e}")

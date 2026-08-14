@@ -99,28 +99,28 @@
           <ul class="info-list">
             <li>
               <i class="bi bi-person-fill text-primary"></i>
-              <span>{{ name or '<em class="text-muted">Not detected</em>' | safe }}</span>
+              {% if name %}<span>{{ name }}</span>{% else %}<span><em class="text-muted">Not detected</em></span>{% endif %}
             </li>
             <li>
               <i class="bi bi-envelope-fill text-primary"></i>
-              <span>{{ email or '<em class="text-muted">Not detected</em>' | safe }}</span>
+              {% if email %}<span>{{ email }}</span>{% else %}<span><em class="text-muted">Not detected</em></span>{% endif %}
             </li>
             <li>
               <i class="bi bi-telephone-fill text-primary"></i>
-              <span>{{ phone or '<em class="text-muted">Not detected</em>' | safe }}</span>
+              {% if phone %}<span>{{ phone }}</span>{% else %}<span><em class="text-muted">Not detected</em></span>{% endif %}
             </li>
             {% if github_url %}
             <li>
               <i class="bi bi-github text-primary"></i>
-              <a href="{{ github_url if 'http' in github_url else 'https://' + github_url }}"
-                 target="_blank" class="text-info text-truncate">{{ github_url }}</a>
+              <a href="{{ github_url }}" target="_blank" rel="noopener noreferrer"
+                 class="text-info text-truncate">{{ github_url }}</a>
             </li>
             {% endif %}
             {% if linkedin_url %}
             <li>
               <i class="bi bi-linkedin text-primary"></i>
-              <a href="{{ linkedin_url if 'http' in linkedin_url else 'https://' + linkedin_url }}"
-                 target="_blank" class="text-info text-truncate">{{ linkedin_url }}</a>
+              <a href="{{ linkedin_url }}" target="_blank" rel="noopener noreferrer"
+                 class="text-info text-truncate">{{ linkedin_url }}</a>
             </li>
             {% endif %}
             <li>
@@ -146,11 +146,11 @@
       </h2>
       <div class="row g-3">
         {% set bd = ats_breakdown %}
-        {% for label, key, icon, color in [
-          ('Skill Match', 'skill_match', 'tools', 'primary'),
-          ('Keyword Density', 'keyword_density', 'search', 'success'),
-          ('Completeness', 'completeness', 'list-check', 'warning'),
-          ('Formatting', 'formatting', 'file-text', 'info')
+        {% for label, key, icon, color, max_pts in [
+          ('Skill Match',      'skill_match',     'tools',      'primary', 50),
+          ('Keyword Density',  'keyword_density', 'search',     'success', 20),
+          ('Completeness',     'completeness',    'list-check', 'warning', 20),
+          ('Formatting',       'formatting',      'file-text',  'info',    10)
         ] %}
         <div class="col-sm-6 col-lg-3">
           <div class="breakdown-stat">
@@ -162,11 +162,11 @@
             </div>
             <div class="progress" style="height:6px; border-radius:3px">
               <div class="progress-bar bg-{{ color }}"
-                   style="width: {{ (bd.get(key, 0) / (50 if key == 'skill_match' else 20)) * 100 }}%">
+                   style="width: {{ [[((bd.get(key, 0) / max_pts) * 100) | round | int, 0] | max, 100] | min }}%">
               </div>
             </div>
             <div class="text-muted small mt-1">
-              Max: {{ 50 if key == 'skill_match' else 20 }} pts
+              Max: {{ max_pts }} pts
             </div>
           </div>
         </div>
@@ -402,9 +402,25 @@
     var recoveryBox = document.getElementById('recovery-box');
     if (recoveryBox) {
       var targetId = parseInt(recoveryBox.getAttribute('data-target-id'), 10);
+      var recoveryKey = 'sra_recovery_attempted_' + targetId;
+
+      function showRecoveryFailed() {
+        var loading = document.getElementById('recovery-loading');
+        var failed = document.getElementById('recovery-failed');
+        if (loading) loading.style.display = 'none';
+        if (failed) failed.style.display = 'block';
+      }
+
+      // Guard against infinite reload: if we already tried once, show failure
+      if (sessionStorage.getItem(recoveryKey)) {
+        showRecoveryFailed();
+        return;
+      }
+
       if (window.SRAStorage) {
         var localRecord = SRAStorage.getAnalysisById(targetId);
         if (localRecord) {
+          sessionStorage.setItem(recoveryKey, '1');
           SRAStorage.syncWithServer().then(function() {
             window.location.reload();
           }).catch(function() {
@@ -415,12 +431,6 @@
         }
       } else {
         showRecoveryFailed();
-      }
-      function showRecoveryFailed() {
-        var loading = document.getElementById('recovery-loading');
-        var failed = document.getElementById('recovery-failed');
-        if (loading) loading.style.display = 'none';
-        if (failed) failed.style.display = 'block';
       }
       return;
     }

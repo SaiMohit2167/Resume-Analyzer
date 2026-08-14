@@ -40,12 +40,12 @@
 
             <!-- ── File Drop Zone ── -->
             <div class="mb-4">
-              <label class="form-label fw-semibold text-light mb-2">
+              <label class="form-label fw-semibold text-light mb-2" for="resume-input">
                 <i class="bi bi-file-earmark-arrow-up me-1 text-primary"></i>
                 Resume File
                 <span class="text-danger">*</span>
               </label>
-              <div class="drop-zone" id="drop-zone" onclick="document.getElementById('resume-input').click()">
+              <div class="drop-zone" id="drop-zone">
                 <div class="drop-zone-inner">
                   <div class="drop-icon">
                     <i class="bi bi-cloud-upload-fill"></i>
@@ -141,6 +141,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/main.js') }}"></script>
-{% endblock %}
+{% block scripts %}{% endblock %}

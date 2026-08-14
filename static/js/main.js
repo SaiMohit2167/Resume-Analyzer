@@ -8,6 +8,13 @@
 window.SRAStorage = (function () {
   const STORAGE_KEY = 'sra_analyses_v1';
 
+  // Pages where background sync is meaningful
+  const SYNC_PAGES = ['/history', '/dashboard', '/results'];
+  function _onSyncPage() {
+    const p = window.location.pathname;
+    return SYNC_PAGES.some(s => p === s || p.startsWith(s + '/'));
+  }
+
   function getAll() {
     try {
       const data = localStorage.getItem(STORAGE_KEY);
@@ -92,8 +99,8 @@ window.SRAStorage = (function () {
     }
   }
 
-  // Automatic background sync on load
-  if (typeof window !== 'undefined') {
+  // Only run automatic background sync on pages that need it
+  if (typeof window !== 'undefined' && _onSyncPage()) {
     setTimeout(syncWithServer, 200);
   }
 
@@ -120,6 +127,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (dropZone && resumeInput) {
 
+    // Keyboard accessibility for the drop zone div
+    dropZone.setAttribute('role', 'button');
+    dropZone.setAttribute('tabindex', '0');
+    dropZone.setAttribute('aria-label', 'Upload resume — click or drag and drop a PDF or DOCX file');
+    dropZone.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        resumeInput.click();
+      }
+    });
+
     // Prevent default browser drag behaviors on the page
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
       document.addEventListener(evt, e => e.preventDefault(), false);
@@ -137,6 +155,14 @@ document.addEventListener('DOMContentLoaded', function () {
     dropZone.addEventListener('drop', function (e) {
       const file = e.dataTransfer.files[0];
       if (file) handleFileSelect(file);
+    });
+
+    // Click-to-browse handler (on drop zone div itself, not just the hidden input)
+    dropZone.addEventListener('click', function (e) {
+      // Don't trigger if the click came from the clear button or the input itself
+      if (e.target === resumeInput) return;
+      if (clearBtn && clearBtn.contains(e.target)) return;
+      resumeInput.click();
     });
 
     // Click-to-browse handler
@@ -253,13 +279,27 @@ document.addEventListener('DOMContentLoaded', function () {
                    || document.querySelector('.container.mt-3');
     if (!container) return;
 
+    const iconMap = { success: 'check-circle', danger: 'x-circle', warning: 'exclamation-triangle' };
+    const iconName = iconMap[type] || 'info-circle';
+
     const div = document.createElement('div');
     div.className = `alert alert-${type} alert-dismissible fade show sra-alert`;
-    div.innerHTML = `
-      <i class="bi bi-${type === 'success' ? 'check-circle' : type === 'danger' ? 'x-circle' : 'info-circle'} me-2"></i>
-      ${message}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    div.setAttribute('role', 'alert');
+
+    const icon = document.createElement('i');
+    icon.className = `bi bi-${iconName} me-2`;
+    div.appendChild(icon);
+
+    // Use textContent so any HTML/JS in `message` is never executed
+    div.appendChild(document.createTextNode(message));
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-close';
+    closeBtn.setAttribute('data-bs-dismiss', 'alert');
+    closeBtn.setAttribute('aria-label', 'Close');
+    div.appendChild(closeBtn);
+
     container.prepend(div);
 
     setTimeout(() => {

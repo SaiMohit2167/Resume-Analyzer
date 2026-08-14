@@ -92,16 +92,18 @@
                 <div class="d-flex gap-2 justify-content-center">
                   <a href="{{ url_for('results', id=rec.id) }}"
                      class="btn btn-sm btn-outline-glass"
-                     title="View Report">
-                    <i class="bi bi-eye"></i>
+                     title="View Report"
+                     aria-label="View report for {{ (rec.candidate_name or 'record ' ~ rec.id) | e }}">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
                   </a>
                   <button type="button"
                           class="btn btn-sm btn-outline-danger delete-btn"
                           data-id="{{ rec.id }}"
-                          data-name="{{ rec.candidate_name or 'this record' }}"
+                          data-name="{{ (rec.candidate_name or 'this record') | e }}"
                           data-url="{{ url_for('delete', analysis_id=rec.id) }}"
-                          title="Delete">
-                    <i class="bi bi-trash"></i>
+                          title="Delete"
+                          aria-label="Delete analysis for {{ (rec.candidate_name or 'this record') | e }}">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
                   </button>
                 </div>
               </td>

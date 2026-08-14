@@ -8,3 +8,4 @@ blinker==1.8.2
 click==8.1.7
 itsdangerous==2.2.0
 typing_extensions==4.12.1
+waitress==3.0.0

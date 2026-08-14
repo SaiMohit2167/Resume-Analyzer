@@ -34,4 +34,9 @@ uploads/
 
 # Local dev files
 pdf_content.txt
+read_pdf.py
 server.pid
+start_server.bat
+stop_server.bat
+start_server.ps1
+run_server.py
